@@ -9,9 +9,10 @@ use crate::{
     logger,
 };
 
+static TOKEN_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
 pub async fn access_token() -> Result<String, Error> {
-    static LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
-    let _guard = LOCK.lock().await;
+    let _guard = TOKEN_LOCK.lock().await;
     {
         let shared = cache::get();
         let cached = shared.read().await;
@@ -21,7 +22,7 @@ pub async fn access_token() -> Result<String, Error> {
             }
         }
     }
-    Ok(refresh_token(Config::get()).await?.access_token)
+    Ok(refresh_token_from(Config::get(), config::BASE_URL).await?.access_token)
 }
 
 pub async fn fetch_token(config: &Config) -> Result<TokenAnswer, Error> {
@@ -53,7 +54,18 @@ async fn fetch_token_from(config: &Config, base_url: &str) -> Result<TokenAnswer
 }
 
 pub async fn refresh_token(config: &Config) -> Result<TokenAnswer, Error> {
+    let _guard = TOKEN_LOCK.lock().await;
     refresh_token_from(config, config::BASE_URL).await
+}
+
+pub async fn renew_rejected(rejected: &str) -> Result<String, Error> {
+    let _guard = TOKEN_LOCK.lock().await;
+    if let Some(token) = &cache::get().read().await.token {
+        if token.access_token != rejected {
+            return Ok(token.access_token.clone());
+        }
+    }
+    Ok(refresh_token_from(Config::get(), config::BASE_URL).await?.access_token)
 }
 
 async fn refresh_token_from(config: &Config, base_url: &str) -> Result<TokenAnswer, Error> {

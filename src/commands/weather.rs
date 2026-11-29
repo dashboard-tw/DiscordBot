@@ -1,4 +1,5 @@
 use super::datasets::send_dataset;
+use super::weather_sites::stations;
 use crate::bot::{Context, Error};
 use crate::http::datasets::Endpoint;
 #[poise::command(
@@ -23,7 +24,8 @@ use crate::http::datasets::Endpoint;
         "radar_layer",
         "cloud_layer",
         "wind_layer",
-        "fire_incident"
+        "fire_incident",
+        "stations"
     )
 )]
 pub async fn weather(_ctx: Context<'_>) -> Result<(), Error> {
@@ -180,33 +182,23 @@ pub async fn shelter_report(
     send_dataset(ctx, "shelter_report", Endpoint::Latest, county, None, page).await
 }
 #[poise::command(slash_command)]
-pub async fn radar_image(
-    ctx: Context<'_>,
-) -> Result<(), Error> {
+pub async fn radar_image(ctx: Context<'_>) -> Result<(), Error> {
     send_dataset(ctx, "radar_image", Endpoint::Latest, None, None, None).await
 }
 #[poise::command(slash_command)]
-pub async fn satellite_image(
-    ctx: Context<'_>,
-) -> Result<(), Error> {
+pub async fn satellite_image(ctx: Context<'_>) -> Result<(), Error> {
     send_dataset(ctx, "satellite_image", Endpoint::Latest, None, None, None).await
 }
 #[poise::command(slash_command)]
-pub async fn radar_layer(
-    ctx: Context<'_>,
-) -> Result<(), Error> {
+pub async fn radar_layer(ctx: Context<'_>) -> Result<(), Error> {
     send_dataset(ctx, "radar_layer", Endpoint::Latest, None, None, None).await
 }
 #[poise::command(slash_command)]
-pub async fn cloud_layer(
-    ctx: Context<'_>,
-) -> Result<(), Error> {
+pub async fn cloud_layer(ctx: Context<'_>) -> Result<(), Error> {
     send_dataset(ctx, "cloud_layer", Endpoint::Latest, None, None, None).await
 }
 #[poise::command(slash_command)]
-pub async fn wind_layer(
-    ctx: Context<'_>,
-) -> Result<(), Error> {
+pub async fn wind_layer(ctx: Context<'_>) -> Result<(), Error> {
     send_dataset(ctx, "wind_layer", Endpoint::Latest, None, None, None).await
 }
 #[poise::command(slash_command)]

@@ -9,10 +9,7 @@ use tokio::sync::Mutex;
 
 use crate::{
     bot::Error,
-    config::BASE_URL,
-    http::HttpClient,
     models::common::{LatestResponse, SitesResponse},
-    token,
 };
 
 pub const CACHE_TTL: Duration = Duration::from_secs(600);
@@ -85,14 +82,21 @@ impl DatasetClient {
         endpoint: Endpoint,
         query: Query,
     ) -> Result<DatasetResponse<T>, Error> {
-        if dataset.is_empty() || !dataset.bytes().all(|b| b.is_ascii_lowercase() || b == b'_') {
-            return Err("Invalid dataset identifier".into());
-        }
+        super::api::url(dataset, endpoint, &query)?;
         let key = Key {
             dataset: dataset.to_owned(),
             endpoint,
             query,
         };
+        self.request_with(key.clone(), || self.fetch(&key)).await
+    }
+
+    async fn request_with<T, F, Fut>(&self, key: Key, fetch: F) -> Result<DatasetResponse<T>, Error>
+    where
+        T: DeserializeOwned,
+        F: FnOnce() -> Fut,
+        Fut: std::future::Future<Output = Result<serde_json::Value, Error>>,
+    {
         let entry = {
             let mut entries = self.entries.lock().await;
             if !entries.contains_key(&key) && entries.len() >= 512 {
@@ -101,7 +105,8 @@ impl DatasetClient {
                         .try_lock()
                         .map(|e| {
                             Arc::strong_count(entry) > 1
-                                || e.completed.is_some_and(|t| t.elapsed() < CACHE_TTL)
+                                || (e.result.as_ref().is_some_and(Result::is_ok)
+                                    && e.completed.is_some_and(|t| t.elapsed() < CACHE_TTL))
                         })
                         .unwrap_or(true)
                 });
@@ -113,7 +118,7 @@ impl DatasetClient {
         };
         let mut entry = entry.lock().await;
         if let (Some(completed), Some(result)) = (entry.completed, &entry.result) {
-            if completed.elapsed() < CACHE_TTL {
+            if completed.elapsed() < CACHE_TTL && result.is_ok() {
                 return match result {
                     Ok(body) => Ok(DatasetResponse {
                         body: serde_json::from_value((**body).clone())?,
@@ -124,11 +129,7 @@ impl DatasetClient {
                 };
             }
         }
-        let result = self
-            .fetch(&key)
-            .await
-            .map(Arc::new)
-            .map_err(|e| e.to_string());
+        let result = fetch().await.map(Arc::new).map_err(|e| e.to_string());
         entry.completed = Some(Instant::now());
         entry.result = Some(result.clone());
         match result {
@@ -142,59 +143,87 @@ impl DatasetClient {
     }
 
     async fn fetch(&self, key: &Key) -> Result<serde_json::Value, Error> {
-        let token = token::access_token().await?;
-        let mut query = Vec::new();
-        if let Some(county) = &key.query.county {
-            query.push(("county", county.as_str()));
-        }
-        if let Some(site) = &key.query.site {
-            query.push(("site", site.as_str()));
-        }
-        let mut url = reqwest::Url::parse(&format!(
-            "{BASE_URL}/datasets/{}/{}",
-            key.dataset,
-            key.endpoint.as_str()
-        ))?;
-        url.query_pairs_mut().extend_pairs(query);
-        let mut response = HttpClient::get()
-            .client
-            .get(url)
-            .bearer_auth(token)
-            .timeout(Duration::from_secs(30))
-            .send()
-            .await
-            .map_err(|_| "Failed to connect to the dataset service")?;
-        if !response.status().is_success() {
-            return Err(format!(
-                "Dataset service returned HTTP {}; this query can be retried after ten minutes",
-                response.status().as_u16()
-            )
-            .into());
-        }
-        if response
-            .content_length()
-            .is_some_and(|size| size > 8 * 1024 * 1024)
-        {
-            return Err("Dataset response exceeds the size limit; narrow the query scope".into());
-        }
-        let mut bytes = Vec::new();
-        while let Some(chunk) = response
-            .chunk()
-            .await
-            .map_err(|_| "Dataset service connection interrupted")?
-        {
-            if bytes.len() + chunk.len() > 8 * 1024 * 1024 {
-                return Err(
-                    "Dataset response exceeds the size limit; narrow the query scope".into(),
-                );
-            }
-            bytes.extend_from_slice(&chunk);
-        }
-        let body: serde_json::Value =
-            serde_json::from_slice(&bytes).map_err(|_| "Invalid dataset response format")?;
+        let url = super::api::url(&key.dataset, key.endpoint, &key.query)?;
+        let response = super::api::request(url).await?;
+        let body: serde_json::Value = serde_json::from_slice(&response.bytes)
+            .map_err(|_| "Invalid dataset response format")?;
         if !body.get("data").is_some_and(|data| data.is_array()) {
             return Err("Invalid dataset response format".into());
         }
         Ok(body)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::{Value, json};
+
+    fn key(site: &str) -> Key {
+        Key {
+            dataset: "weather_obs".into(),
+            endpoint: Endpoint::Latest,
+            query: Query {
+                county: Some("63000".into()),
+                site: Some(site.into()),
+            },
+        }
+    }
+
+    #[tokio::test]
+    async fn successful_queries_are_cached_and_filters_are_isolated() {
+        let client = DatasetClient::default();
+        let first: DatasetResponse<Value> = client
+            .request_with(key("A"), || async { Ok(json!({"data": [{"temp_c": 25}]})) })
+            .await
+            .unwrap();
+        assert!(!first.cached);
+        let cached: DatasetResponse<Value> = client
+            .request_with(key("A"), || async { panic!("cache hit must not fetch") })
+            .await
+            .unwrap();
+        assert!(cached.cached);
+        assert_eq!(first.body, cached.body);
+        let other: DatasetResponse<Value> = client
+            .request_with(key("B"), || async { Ok(json!({"data": []})) })
+            .await
+            .unwrap();
+        assert!(!other.cached);
+    }
+
+    #[tokio::test]
+    async fn expired_queries_refresh_and_failures_are_retried() {
+        let client = DatasetClient::default();
+        let failed = client
+            .request_with::<Value, _, _>(key("A"), || async { Err("test failure".into()) })
+            .await;
+        assert!(failed.is_err());
+        let recovered: DatasetResponse<Value> = client
+            .request_with(key("A"), || async { Ok(json!({"data": [1]})) })
+            .await
+            .unwrap();
+        assert!(!recovered.cached);
+        let entry = client.entries.lock().await.get(&key("A")).unwrap().clone();
+        entry.lock().await.completed = Some(Instant::now() - CACHE_TTL);
+        let updated: DatasetResponse<Value> = client
+            .request_with(key("A"), || async { Ok(json!({"data": [2]})) })
+            .await
+            .unwrap();
+        assert!(!updated.cached);
+        assert_eq!(updated.body["data"][0], 2);
+    }
+
+    #[tokio::test]
+    async fn concurrent_identical_queries_fetch_once() {
+        let client = DatasetClient::default();
+        let first = client.request_with::<Value, _, _>(key("A"), || async {
+            tokio::task::yield_now().await;
+            Ok(json!({"data": []}))
+        });
+        let second =
+            client.request_with::<Value, _, _>(key("A"), || async { panic!("duplicate fetch") });
+        let (first, second) = tokio::join!(first, second);
+        assert!(!first.unwrap().cached);
+        assert!(second.unwrap().cached);
     }
 }

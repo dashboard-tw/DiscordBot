@@ -4,6 +4,13 @@ pub struct Presentation {
     pub site_fields: &'static [(&'static str, &'static str, &'static str)],
 }
 pub fn presentation(dataset: &str) -> Presentation {
+    if let Some((title, fields)) = crate::models::stations::metadata(dataset) {
+        return Presentation {
+            title,
+            fields: &[],
+            site_fields: fields,
+        };
+    }
     match dataset {
         "typhoon_track" => Presentation {
             title: "颱風路徑（熱帶氣旋）",

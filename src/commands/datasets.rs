@@ -16,7 +16,7 @@ use serde_json::Value;
 #[cfg(test)]
 mod tests;
 
-fn county_code(input: Option<String>) -> Result<Option<String>, &'static str> {
+pub(super) fn county_code(input: Option<String>) -> Result<Option<String>, &'static str> {
     let Some(input) = input
         .map(|s| s.trim().replace('台', "臺"))
         .filter(|s| !s.is_empty())
@@ -88,7 +88,7 @@ pub fn build_embed(
         .and_then(Value::as_str)
         .is_some()
     {
-        description.push_str("\n來源尚有後續資料，本次僅展示已取得的第一批資料。");
+        description.push_str("\n來源尚有後續資料，請縮小縣市或測站查詢範圍。");
     }
     if let Some(time) = response
         .body

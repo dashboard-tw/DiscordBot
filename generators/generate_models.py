@@ -117,5 +117,13 @@ for dataset in catalog['datasets']:
 out = root / 'src/models'
 outputs = {out / (module + '.rs'): '\n'.join(structs) for module, structs in groups.items()}
 outputs[out / 'mod.rs'] = '\n'.join(f'pub mod {module};' for module in sorted(groups)) + '\n'
+outputs[out / 'mod.rs'] += 'pub mod stations;\n'
+outputs[out / 'mod.rs'] += '''
+/// Supported classification datasets: (identifier, county filter, station queries).
+pub const DATASETS: &[(&str, bool, bool)] = &[
+''' + '\n'.join(
+    f'    ("{d["id"]}", {str(d["has_county"]).lower()}, {str(d["has_sites"]).lower()}),'
+    for d in catalog['datasets']
+) + '\n];\n'
 write_rust(outputs)
 print(f'Generated {len(schemas)} models for {len(catalog["datasets"])} datasets in {len(groups)} modules.')

@@ -1,5 +1,6 @@
 use reqwest::Client;
 pub mod datasets;
+pub mod api;
 pub mod webhook;
 pub mod image;
 use std::sync::OnceLock;

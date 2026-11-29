@@ -7,5 +7,8 @@ Python 3.12
 ## 執行
 ```sh
 python generators/generate_models.py
+python generators/generate_sites.py
 python generators/generate_embed_commands.py
 ```
+
+`generate_models.py` 也會依 catalog 更新分類查詢支援的資料集與縣市／測站能力清單；不需另外生成完整 API 路由表。
