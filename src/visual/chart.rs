@@ -58,19 +58,19 @@ pub fn generated_chart(
     page: u32,
 ) -> Result<Option<CreateAttachment>, Box<dyn std::error::Error>> {
     if matches!(endpoint, Endpoint::Sites) || page == 0 {
-        logger::info!("chart skipped: dataset={dataset} endpoint={} page={page} reason=sites_or_invalid_page", endpoint.as_str());
+        logger::debug!("chart skipped: dataset={dataset} endpoint={} page={page} reason=sites_or_invalid_page", endpoint.as_str());
         return Ok(None);
     }
     let embed_value = serde_json::to_value(embed)?;
     if embed_value.pointer("/image/url").is_some() {
-        logger::info!("chart skipped: dataset={dataset} page={page} reason=existing_image");
+        logger::debug!("chart skipped: dataset={dataset} page={page} reason=existing_image");
         return Ok(None);
     }
 
     let info = presentation(dataset);
     let fields = info.fields;
     let Some(rows) = response.body["data"].as_array() else {
-        logger::info!("chart skipped: dataset={dataset} page={page} reason=data_not_array");
+        logger::debug!("chart skipped: dataset={dataset} page={page} reason=data_not_array");
         return Ok(None);
     };
     let page_size = if image_key(dataset, endpoint, info.fields).is_some() {
@@ -119,7 +119,7 @@ pub fn generated_chart(
             .collect();
         (!points.is_empty()).then_some((*label, *unit, points))
     }) else {
-        logger::info!("chart skipped: dataset={dataset} page={page} total_rows={} shown_rows={} reason=no_numeric_measurement", rows.len(), shown_rows.len());
+        logger::debug!("chart skipped: dataset={dataset} page={page} total_rows={} shown_rows={} reason=no_numeric_measurement", rows.len(), shown_rows.len());
         return Ok(None);
     };
 

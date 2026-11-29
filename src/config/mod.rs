@@ -3,6 +3,8 @@ use std::fs;
 use std::path::Path;
 use std::sync::OnceLock;
 
+use crate::logger;
+
 static CONFIG: OnceLock<Result<Config, String>> = OnceLock::new();
 
 pub const BASE_URL: &'static str = "https://dashboard.tw/api/v1";
@@ -37,6 +39,7 @@ pub struct BotConfig {
     #[serde(skip)]
     pub key: Option<String>,
     pub webhook_url: Option<String>,
+    pub logging: Option<String>,
 }
 
 #[derive(Clone, Default, Deserialize)]
@@ -96,7 +99,7 @@ impl Config {
             (
                 "bot.client_config.secret",
                 config.bot.client_config.secret.as_str(),
-            ),
+            )
         ] {
             if value.trim().is_empty() {
                 return Err(format!("{name} must not be empty"));
@@ -107,6 +110,15 @@ impl Config {
             .webhook_url
             .map(|url| url.trim().to_string())
             .filter(|url| !url.is_empty());
+
+
+        let logging = config.bot.logging
+            .as_deref()
+            .map(str::trim)
+            .filter(|level| !level.is_empty())
+            .map(str::to_string);
+        config.bot.logging = logging;
+        logger::debug!("Loaded config");
         Ok(config)
     }
 }
