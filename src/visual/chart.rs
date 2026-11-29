@@ -8,7 +8,6 @@ use crate::{
     commands::presentation::{presentation},
 };
 
-// Some data problem still happened
 
 pub fn shorten(text: &str, limit: usize) -> String {
     let text = text
@@ -58,19 +57,20 @@ pub fn generated_chart(
     response: &DatasetResponse<Value>,
     page: u32,
 ) -> Result<Option<CreateAttachment>, Box<dyn std::error::Error>> {
+    if matches!(endpoint, Endpoint::Sites) || page == 0 {
+        logger::info!("chart skipped: dataset={dataset} endpoint={} page={page} reason=sites_or_invalid_page", endpoint.as_str());
+        return Ok(None);
+    }
     let embed_value = serde_json::to_value(embed)?;
     if embed_value.pointer("/image/url").is_some() {
-        logger::info!("chart skipped: embed already has image");
+        logger::info!("chart skipped: dataset={dataset} page={page} reason=existing_image");
         return Ok(None);
     }
 
     let info = presentation(dataset);
-    let fields = if matches!(endpoint, Endpoint::Sites) {
-        info.site_fields
-    } else {
-        info.fields
-    };
+    let fields = info.fields;
     let Some(rows) = response.body["data"].as_array() else {
+        logger::info!("chart skipped: dataset={dataset} page={page} reason=data_not_array");
         return Ok(None);
     };
     let page_size = if image_key(dataset, endpoint, info.fields).is_some() {
@@ -78,11 +78,13 @@ pub fn generated_chart(
     } else {
         3
     };
-    let start = (page as usize - 1) * page_size;
-    let shown_rows: Vec<_> = rows.iter().take(24).collect();
+    let start = (page as usize - 1).saturating_mul(page_size);
+    let shown_rows: Vec<_> = rows.iter().skip(start).take(page_size).collect();
 
     let Some((label, unit, points)) = fields.iter().find_map(|(key, label, unit)| {
-        if unit.is_empty() {
+        // Dimensionless indices are measurements too; do not fall back to IDs/codes.
+        if (unit.is_empty() && !matches!(*key, "aqi" | "uvi"))
+            || matches!(*key, "lat" | "lon" | "latitude" | "longitude") {
             return None;
         }
         let points: Vec<_> = shown_rows
@@ -92,7 +94,7 @@ pub fn generated_chart(
                 let value = row.get(*key)?;
                 let value = match value {
                     Value::Number(number) => number.as_f64()?,
-                    Value::String(text) => text.parse().ok()?,
+                    Value::String(text) => text.trim().parse().ok()?,
                     _ => return None,
                 };
                 if !value.is_finite() {
@@ -115,8 +117,9 @@ pub fn generated_chart(
                 Some((shorten(&label, 12), value))
             })
             .collect();
-        (points.len() >= 2).then_some((*label, *unit, points))
+        (!points.is_empty()).then_some((*label, *unit, points))
     }) else {
+        logger::info!("chart skipped: dataset={dataset} page={page} total_rows={} shown_rows={} reason=no_numeric_measurement", rows.len(), shown_rows.len());
         return Ok(None);
     };
 
@@ -126,7 +129,7 @@ pub fn generated_chart(
     {
         let root = BitMapBackend::with_buffer(&mut pixels, (width as u32, height as u32))
             .into_drawing_area();
-        root.fill(&WHITE)?;
+        root.fill(&RGBColor(248, 250, 252))?;
         let min_value = points
             .iter()
             .map(|(_, value)| *value)
@@ -141,36 +144,46 @@ pub fn generated_chart(
         } else {
             min_value - padding
         };
-        let y_max = max_value + padding;
-        let chart_title = format!("{}｜{}（{}）", presentation(dataset).title, label, unit);
+        let y_max = max_value.max(0.0) + padding;
+        let label = label.split('（').next().unwrap_or(label);
+        let axis_title = if unit.is_empty() { label.to_owned() } else { format!("{label}（{unit}）") };
+        let chart_title = format!("{}｜{axis_title}", info.title);
         let labels: Vec<_> = points.iter().map(|(label, _)| label.clone()).collect();
+        let font = if cfg!(target_os = "windows") {
+            "Microsoft JhengHei"
+        } else if cfg!(target_os = "macos") {
+            "PingFang TC"
+        } else {
+            "Noto Sans CJK TC"
+        };
         let mut chart = ChartBuilder::on(&root)
-            .caption(chart_title, ("sans-serif", 32))
+            .caption(chart_title, (font, 28))
             .margin(20)
             .x_label_area_size(55)
             .y_label_area_size(75)
-            .build_cartesian_2d(0..points.len() as i32, y_min..y_max)?;
+            .build_cartesian_2d((0..points.len()).into_segmented(), y_min..y_max)?;
 
         chart
             .configure_mesh()
+            .disable_x_mesh()
+            .label_style((font, 20))
+            .axis_desc_style((font, 22))
             .x_labels(points.len())
             .x_label_formatter(&|index| {
-                labels
-                    .get((*index).max(0) as usize)
-                    .cloned()
-                    .unwrap_or_default()
+                match index {
+                    SegmentValue::CenterOf(index) => labels.get(*index).cloned().unwrap_or_default(),
+                    _ => String::new(),
+                }
             })
-            .y_desc(format!("{label}（{unit}）"))
+            .y_desc(axis_title)
             .draw()?;
-        chart.draw_series(LineSeries::new(
-            points
-                .iter()
-                .enumerate()
-                .map(|(index, (_, value))| (index as i32, *value)),
-            BLUE.stroke_width(3),
-        ))?;
+        chart.draw_series(Histogram::vertical(&chart)
+            .style(RGBColor(52, 152, 219).filled())
+            .margin(45)
+            .data(points.iter().enumerate().map(|(index, (_, value))| (index, *value))))?;
         chart.draw_series(points.iter().enumerate().map(|(index, (_, value))| {
-            Circle::new((index as i32, *value), 5, BLUE.filled())
+            Text::new(format!("{value:.2}"), (SegmentValue::CenterOf(index), *value),
+                (font, 20).into_font().color(&RGBColor(30, 41, 59)))
         }))?;
         root.present()?;
     }

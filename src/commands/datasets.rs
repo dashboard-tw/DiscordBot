@@ -237,7 +237,6 @@ async fn build_reply(
     Ok(reply)
 }
 
-// Image dataset haven't set up
 pub async fn send_dataset(
     ctx: Context<'_>,
     dataset: &str,
@@ -280,7 +279,7 @@ pub async fn send_dataset(
                 let generated_chart =
                     match generated_chart(&embed, dataset, endpoint, &response, page) {
                         Ok(chart) => {
-                            logger::info!("Generated chart: is_some={}", chart.is_some());
+                            logger::info!("Generated chart: dataset={dataset} endpoint={} page={page} is_some={}", endpoint.as_str(), chart.is_some());
                             chart
                         },
                         Err(error) => {
