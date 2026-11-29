@@ -88,7 +88,7 @@ fn charts_follow_pages_support_single_rows_and_skip_sites() {
     assert_ne!(first.data, second.data);
     let decoder = png::Decoder::new(std::io::Cursor::new(&second.data));
     let mut reader = decoder.read_info().unwrap();
-    let mut pixels = vec![0; reader.output_buffer_size()];
+    let mut pixels = vec![0; reader.output_buffer_size().unwrap_or(0)];
     let info = reader.next_frame(&mut pixels).unwrap();
     assert_eq!((info.width, info.height), (1200, 630));
     for page in [0, 3, u32::MAX] {

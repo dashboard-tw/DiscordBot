@@ -1,4 +1,4 @@
-use twdash_bot::{bot, cache, config::Config, http::HttpClient, logger};
+use twdash_bot::{bot, cache, config::Config, http::HttpClient, logger, visual::banner};
 
 #[tokio::main]
 async fn main() -> Result<(), bot::Error> {
@@ -6,5 +6,6 @@ async fn main() -> Result<(), bot::Error> {
     logger::init(config);
     cache::init();
     HttpClient::init();
+    banner::title();
     bot::run(config).await
 }
