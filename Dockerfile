@@ -30,6 +30,9 @@ RUN apt-get update && \
     apt-get install -y --no-install-recommends \
       ca-certificates \
       libssl3 \
+      libfontconfig1 \
+      libfreetype6 \
+      fonts-noto-cjk \
       tzdata && \
       rm -rf /var/lib/apt/lists/*
 

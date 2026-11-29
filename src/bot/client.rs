@@ -36,7 +36,7 @@ pub async fn run(config: &'static Config) -> Result<(), Error> {
         .await?;
 
     tokio::spawn(async move {
-        logger::info!("Refresh task start");
+        logger::debug!("Refresh task start");
         tasks::refresh::background_refresh_task(config).await;
     });
 

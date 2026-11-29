@@ -13,13 +13,15 @@
 
 ```yaml
 bot:
-  token: "yourbottoken"           # 機器人的 TOKEN
-  prefix: "!"                     # 觸發前綴省略時預設為 !
+  token: "yourbottoken"                                             # 機器人TOKEN
+  prefix: "!"                                                       # 省略時預設為 !
   client_config:
-    id: "yourclientid"            # dashboard.tw 的 client id
-    secret: "yourclientsecret"    # dashboard.tw 的 client secret
-  admins: []                      # 可操作者的ID，例如 ["123456789012345678"]
-  webhook_url: ""                 # 留空或省略則不啟用通知
+    id: "yourclientid"                                              # dashboard.tw的clientID
+    secret: "yourclientsecret"                                      # dashboard.tw的clientSecret
+  admins:
+    - "123456789"                                                   # 開發者/管理者DiscordID
+  webhook_url: "discordwebhook"                                     # 留空或省略則不啟用通知
+  logging: 'info,tw_dashboard::http=info,tw_dashboard::cache=warn'  # 自訂logging層級，留空或省略則為info
 
 # 選填(功能資料尚未完成)
 features:
@@ -63,7 +65,7 @@ docker compose down
   - [x] YAML 設定檔
   - [x] 延遲測試
   - [x] 錯誤處理
-  - [ ] 日誌紀錄
+  - [x] 日誌紀錄
   - [ ] 更多...
 
 - [ ] API交互
@@ -85,12 +87,13 @@ docker compose down
 
 - [x] 開發者功能
   - [x] 強制刷新token
+  - [x] Logger優化
 
 - [ ] 使用者體驗優化
   - [x] 斜線指令
   - [x] 嵌入訊息
   - [x] 圖片顯示
-  - [ ] 資料繪圖
+  - [x] 資料繪圖
   - [ ] 自動通知
   - [ ] 更多...
 

@@ -52,6 +52,62 @@ fn generated_chart_is_png_and_skips_embeds_with_an_existing_image() {
 }
 
 #[test]
+fn dimensionless_indices_generate_charts_but_identifiers_do_not() {
+    for (dataset, key) in [("aqi_obs", "aqi"), ("uv_obs", "uvi"), ("aqi_forecast", "aqi")] {
+        let response = DatasetResponse {
+            body: json!({"data": [{"site_id": "001", key: " 7.5 "}]}),
+            cached: false,
+            age: Duration::ZERO,
+        };
+        let chart = generated_chart(&CreateEmbed::new(), dataset, Endpoint::Latest, &response, 1).unwrap();
+        assert!(chart.is_some(), "{dataset} should render {key}");
+    }
+    let response = DatasetResponse {
+        body: json!({"data": [{"station_id": "12345", "county_code": "63000", "temp_c": null}]}),
+        cached: false,
+        age: Duration::ZERO,
+    };
+    assert!(generated_chart(&CreateEmbed::new(), "weather_obs", Endpoint::Latest, &response, 1).unwrap().is_none());
+}
+
+#[test]
+fn charts_follow_pages_support_single_rows_and_skip_sites() {
+    let response = DatasetResponse {
+        body: json!({"data": [
+            {"station_id": "A", "temp_c": 20},
+            {"station_id": "B", "temp_c": 22},
+            {"station_id": "C", "temp_c": 23},
+            {"station_id": "D", "temp_c": -5}
+        ]}),
+        cached: false,
+        age: Duration::ZERO,
+    };
+    let embed = CreateEmbed::new();
+    let first = generated_chart(&embed, "weather_obs", Endpoint::Latest, &response, 1).unwrap().unwrap();
+    let second = generated_chart(&embed, "weather_obs", Endpoint::Latest, &response, 2).unwrap().unwrap();
+    assert_ne!(first.data, second.data);
+    let decoder = png::Decoder::new(std::io::Cursor::new(&second.data));
+    let mut reader = decoder.read_info().unwrap();
+    let mut pixels = vec![0; reader.output_buffer_size()];
+    let info = reader.next_frame(&mut pixels).unwrap();
+    assert_eq!((info.width, info.height), (1200, 630));
+    for page in [0, 3, u32::MAX] {
+        assert!(generated_chart(&embed, "weather_obs", Endpoint::Latest, &response, page).unwrap().is_none());
+    }
+    assert!(generated_chart(&embed, "weather_obs", Endpoint::Sites, &response, 1).unwrap().is_none());
+}
+
+#[tokio::test]
+async fn generated_chart_reply_keeps_attachment_reference() {
+    let attachment = CreateAttachment::bytes(vec![1, 2, 3], "dataset-chart.png");
+    let (embed, downloaded) = attach_image(CreateEmbed::new().image("attachment://dataset-chart.png")).await.unwrap();
+    assert!(downloaded.is_none());
+    let value = serde_json::to_value(&embed).unwrap();
+    assert_eq!(value["image"]["url"], format!("attachment://{}", attachment.filename));
+    build_reply(embed, Some(attachment)).await.unwrap();
+}
+
+#[test]
 fn single_page_commands_have_no_page_parameter() {
     let commands = crate::commands::all();
     let single_page = ["radar_image", "satellite_image", "radar_layer", "cloud_layer", "wind_layer", "power_load"];

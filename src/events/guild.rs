@@ -78,7 +78,7 @@ pub async fn handle(event: &serenity::FullEvent) {
     let Some(notification) = Notification::from_event(event) else {
         return;
     };
-    logger::info!("{} guild: {} ({})", if notification.joined { "Joined" } else { "Left" }, notification.name, notification.id);
+    logger::debug!("{} guild: {} ({})", if notification.joined { "Joined" } else { "Left" }, notification.name, notification.id);
 
     let Some(url) = Config::get().bot.webhook_url.as_deref() else {
         return;
