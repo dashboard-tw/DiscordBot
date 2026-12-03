@@ -48,6 +48,18 @@ docker compose logs -f
 docker compose down
 ```
 
+## Pterodactyl／無 root 部署
+
+圖表使用 Plotters 的純 Rust `ab_glyph` 後端，並將 Noto Sans TC 字型內嵌於執行檔，
+不需要安裝 Fontconfig、FreeType 或系統中文字型，也不需要執行 `apt` 來支援繪圖。
+原始碼建置時必須保留 `assets/fonts` 目錄；字型採 SIL Open Font License，見
+`assets/fonts/OFL.txt`。字型來源為 Google Fonts 的 Noto Sans TC。
+
+在相容的 Linux Rust 環境執行 `cargo build --release --locked`，或於其他相容環境預先建置，
+將 Linux 執行檔、`assets/fonts/OFL.txt`（字型授權）與 `config.yml` 上傳至伺服器工作目錄，以 `./twdash-bot` 啟動。
+請勿上傳 Windows `.exe`；Linux 架構、glibc 與其他執行階段依賴仍須符合容器環境。
+這並不代表執行檔已完全靜態連結，且 Pterodactyl 容器尚未實測。
+
 ## 意圖
 
 - [x] 訊息意圖

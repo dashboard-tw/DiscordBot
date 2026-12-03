@@ -3,11 +3,6 @@ FROM rust:bookworm AS builder
 
 WORKDIR /app
 
-# Plotters TTF backend requires Fontconfig/FreeType headers during compilation.
-RUN apt-get update && \
-    apt-get install -y --no-install-recommends pkg-config libfontconfig1-dev libfreetype6-dev && \
-    rm -rf /var/lib/apt/lists/*
-
 # 複製相依性設定檔
 COPY Cargo.toml Cargo.lock ./
 
@@ -20,6 +15,7 @@ RUN mkdir -p src && \
 
 # 複製實際原始碼
 COPY src ./src
+COPY assets ./assets
 
 # 更新時間戳記確保 Cargo 重新編譯專案本身
 RUN touch src/lib.rs src/main.rs && \
@@ -35,9 +31,6 @@ RUN apt-get update && \
     apt-get install -y --no-install-recommends \
       ca-certificates \
       libssl3 \
-      libfontconfig1 \
-      libfreetype6 \
-      fonts-noto-cjk \
       tzdata && \
       rm -rf /var/lib/apt/lists/*
 
@@ -47,6 +40,7 @@ USER botuser
 
 # 複製編譯完成的執行檔
 COPY --from=builder /app/target/release/twdash-bot /app/twdash-bot
+COPY assets/fonts/OFL.txt /app/font-OFL.txt
 
 # 預設環境變數
 ENV RUST_LOG=info \

@@ -1,13 +1,27 @@
 use plotters::prelude::*;
-use poise::{serenity_prelude::{CreateAttachment, CreateEmbed}};
+use poise::serenity_prelude::{CreateAttachment, CreateEmbed};
 use serde_json::Value;
+use std::sync::OnceLock;
+
+const CHART_FONT: &str = "Twdash Noto Sans TC";
+static FONT_READY: OnceLock<Result<(), &'static str>> = OnceLock::new();
+
+fn register_chart_font() -> Result<(), &'static str> {
+    *FONT_READY.get_or_init(|| {
+        plotters::style::register_font(
+            CHART_FONT,
+            FontStyle::Normal,
+            include_bytes!("../../assets/fonts/NotoSansTC.ttf"),
+        )
+        .map_err(|_| "Unable to register bundled chart font")
+    })
+}
 
 use crate::{
+    commands::presentation::presentation,
     http::datasets::{DatasetResponse, Endpoint},
     logger,
-    commands::presentation::{presentation},
 };
-
 
 pub fn shorten(text: &str, limit: usize) -> String {
     let text = text
@@ -58,7 +72,10 @@ pub fn generated_chart(
     page: u32,
 ) -> Result<Option<CreateAttachment>, Box<dyn std::error::Error>> {
     if matches!(endpoint, Endpoint::Sites) || page == 0 {
-        logger::debug!("chart skipped: dataset={dataset} endpoint={} page={page} reason=sites_or_invalid_page", endpoint.as_str());
+        logger::debug!(
+            "chart skipped: dataset={dataset} endpoint={} page={page} reason=sites_or_invalid_page",
+            endpoint.as_str()
+        );
         return Ok(None);
     }
     let embed_value = serde_json::to_value(embed)?;
@@ -84,7 +101,8 @@ pub fn generated_chart(
     let Some((label, unit, points)) = fields.iter().find_map(|(key, label, unit)| {
         // Dimensionless indices are measurements too; do not fall back to IDs/codes.
         if (unit.is_empty() && !matches!(*key, "aqi" | "uvi"))
-            || matches!(*key, "lat" | "lon" | "latitude" | "longitude") {
+            || matches!(*key, "lat" | "lon" | "latitude" | "longitude")
+        {
             return None;
         }
         let points: Vec<_> = shown_rows
@@ -119,11 +137,16 @@ pub fn generated_chart(
             .collect();
         (!points.is_empty()).then_some((*label, *unit, points))
     }) else {
-        logger::debug!("chart skipped: dataset={dataset} page={page} total_rows={} shown_rows={} reason=no_numeric_measurement", rows.len(), shown_rows.len());
+        logger::debug!(
+            "chart skipped: dataset={dataset} page={page} total_rows={} shown_rows={} reason=no_numeric_measurement",
+            rows.len(),
+            shown_rows.len()
+        );
         return Ok(None);
     };
 
     let width = 1200;
+    register_chart_font().map_err(std::io::Error::other)?;
     let height = 630;
     let mut pixels = vec![255; width * height * 3];
     {
@@ -146,16 +169,14 @@ pub fn generated_chart(
         };
         let y_max = max_value.max(0.0) + padding;
         let label = label.split('（').next().unwrap_or(label);
-        let axis_title = if unit.is_empty() { label.to_owned() } else { format!("{label}（{unit}）") };
+        let axis_title = if unit.is_empty() {
+            label.to_owned()
+        } else {
+            format!("{label}（{unit}）")
+        };
         let chart_title = format!("{}｜{axis_title}", info.title);
         let labels: Vec<_> = points.iter().map(|(label, _)| label.clone()).collect();
-        let font = if cfg!(target_os = "windows") {
-            "Microsoft JhengHei"
-        } else if cfg!(target_os = "macos") {
-            "PingFang TC"
-        } else {
-            "Noto Sans CJK TC"
-        };
+        let font = CHART_FONT;
         let mut chart = ChartBuilder::on(&root)
             .caption(chart_title, (font, 28))
             .margin(20)
@@ -169,21 +190,29 @@ pub fn generated_chart(
             .label_style((font, 20))
             .axis_desc_style((font, 22))
             .x_labels(points.len())
-            .x_label_formatter(&|index| {
-                match index {
-                    SegmentValue::CenterOf(index) => labels.get(*index).cloned().unwrap_or_default(),
-                    _ => String::new(),
-                }
+            .x_label_formatter(&|index| match index {
+                SegmentValue::CenterOf(index) => labels.get(*index).cloned().unwrap_or_default(),
+                _ => String::new(),
             })
             .y_desc(axis_title)
             .draw()?;
-        chart.draw_series(Histogram::vertical(&chart)
-            .style(RGBColor(52, 152, 219).filled())
-            .margin(45)
-            .data(points.iter().enumerate().map(|(index, (_, value))| (index, *value))))?;
+        chart.draw_series(
+            Histogram::vertical(&chart)
+                .style(RGBColor(52, 152, 219).filled())
+                .margin(45)
+                .data(
+                    points
+                        .iter()
+                        .enumerate()
+                        .map(|(index, (_, value))| (index, *value)),
+                ),
+        )?;
         chart.draw_series(points.iter().enumerate().map(|(index, (_, value))| {
-            Text::new(format!("{value:.2}"), (SegmentValue::CenterOf(index), *value),
-                (font, 20).into_font().color(&RGBColor(30, 41, 59)))
+            Text::new(
+                format!("{value:.2}"),
+                (SegmentValue::CenterOf(index), *value),
+                (font, 20).into_font().color(&RGBColor(30, 41, 59)),
+            )
         }))?;
         root.present()?;
     }
