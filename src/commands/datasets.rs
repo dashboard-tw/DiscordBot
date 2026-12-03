@@ -1,14 +1,16 @@
 use super::presentation::presentation;
 use crate::{
     bot::{Context, Error},
+    config::GITHUB_URL,
     http::datasets::{DatasetResponse, Endpoint, Query},
     logger,
-    visual::chart::{image_key, generated_chart, shorten, display_value},
-    config::GITHUB_URL
+    visual::chart::{display_value, generated_chart, image_key, shorten},
 };
 use poise::{
     CreateReply,
-    serenity_prelude::{CreateAllowedMentions, CreateAttachment, CreateEmbed, CreateEmbedFooter, Colour},
+    serenity_prelude::{
+        Colour, CreateAllowedMentions, CreateAttachment, CreateEmbed, CreateEmbedFooter,
+    },
 };
 use serde_json::Value;
 
@@ -141,7 +143,11 @@ pub fn build_embed(
         info.fields
     };
     for (offset, row) in rows.iter().skip(start).take(page_size).enumerate() {
-        if let Some(url) = image_key.and_then(|key| row.get(key)).and_then(Value::as_str).filter(|url| !url.trim().is_empty()) {
+        if let Some(url) = image_key
+            .and_then(|key| row.get(key))
+            .and_then(Value::as_str)
+            .filter(|url| !url.trim().is_empty())
+        {
             let base = reqwest::Url::parse("https://dashboard.tw").expect("Invalid image base URL");
             if let Ok(url) = base.join(url.trim()) {
                 if matches!(url.scheme(), "http" | "https") && url.host_str().is_some() {
@@ -201,7 +207,15 @@ pub fn build_embed(
     Ok(embed)
 }
 
-async fn attach_image(embed: CreateEmbed) -> Result<(CreateEmbed, Option<poise::serenity_prelude::CreateAttachment>), Error> {
+async fn attach_image(
+    embed: CreateEmbed,
+) -> Result<
+    (
+        CreateEmbed,
+        Option<poise::serenity_prelude::CreateAttachment>,
+    ),
+    Error,
+> {
     let value = serde_json::to_value(&embed)?;
     let image_url = value.pointer("/image/url").and_then(Value::as_str);
     let mut file = None;
@@ -215,8 +229,13 @@ async fn attach_image(embed: CreateEmbed) -> Result<(CreateEmbed, Option<poise::
             Err(error) => {
                 logger::error!("Dataset image download failed: {error}");
                 let mut value = value;
-                value.as_object_mut().expect("Embed must be an object").remove("image");
-                poise::serenity_prelude::CreateEmbed::from(serde_json::from_value::<poise::serenity_prelude::Embed>(value)?)
+                value
+                    .as_object_mut()
+                    .expect("Embed must be an object")
+                    .remove("image");
+                poise::serenity_prelude::CreateEmbed::from(serde_json::from_value::<
+                    poise::serenity_prelude::Embed,
+                >(value)?)
             }
         }
     } else {
@@ -230,11 +249,30 @@ async fn build_reply(
     generated_chart: Option<CreateAttachment>,
 ) -> Result<CreateReply, Error> {
     let (embed, attachment) = attach_image(embed).await?;
-    let mut reply = CreateReply::new().embed(embed).allowed_mentions(CreateAllowedMentions::new());
+    let mut reply = CreateReply::new()
+        .embed(embed)
+        .allowed_mentions(CreateAllowedMentions::new());
     if let Some(attachment) = attachment.or(generated_chart) {
         reply = reply.attachment(attachment);
     }
     Ok(reply)
+}
+
+async fn optional_chart<F>(render: F) -> Option<CreateAttachment>
+where
+    F: FnOnce() -> Result<Option<CreateAttachment>, String> + Send + 'static,
+{
+    match tokio::task::spawn_blocking(render).await {
+        Ok(Ok(chart)) => chart,
+        Ok(Err(error)) => {
+            logger::error!("Dataset chart generation failed; using text reply: {error}");
+            None
+        }
+        Err(error) => {
+            logger::error!("Dataset chart task failed; using text reply: {error}");
+            None
+        }
+    }
 }
 
 pub async fn send_dataset(
@@ -276,17 +314,13 @@ pub async fn send_dataset(
         Ok(response) => match build_embed(dataset, endpoint, &response, page.unwrap_or(1)) {
             Ok(embed) => {
                 let page = page.unwrap_or(1);
-                let generated_chart =
-                    match generated_chart(&embed, dataset, endpoint, &response, page) {
-                        Ok(chart) => {
-                            logger::debug!("Generated chart: dataset={dataset} endpoint={} page={page} is_some={}", endpoint.as_str(), chart.is_some());
-                            chart
-                        },
-                        Err(error) => {
-                            logger::error!("Dataset chart generation failed: {error}");
-                            None
-                        }
-                    };
+                let chart_embed = embed.clone();
+                let chart_dataset = dataset.to_owned();
+                let generated_chart = optional_chart(move || {
+                    generated_chart(&chart_embed, &chart_dataset, endpoint, &response, page)
+                        .map_err(|error| format!("dataset={chart_dataset} page={page}: {error}"))
+                })
+                .await;
                 let mut embed = embed;
                 if generated_chart.is_some() {
                     logger::debug!("Embed image bytes");
@@ -295,7 +329,8 @@ pub async fn send_dataset(
                 ctx.send(build_reply(embed, generated_chart).await?).await?;
             }
             Err(message) => {
-                let embed = CreateEmbed::new().title("發生錯誤")
+                let embed = CreateEmbed::new()
+                    .title("發生錯誤")
                     .description(format!("```\n{}```", message))
                     .color(Colour::new(0xDA373C))
                     .url(GITHUB_URL);
@@ -305,10 +340,8 @@ pub async fn send_dataset(
         },
         Err(error) => {
             logger::error!("Dataset {dataset}/{} failed: {error}", endpoint.as_str());
-            ctx.say(
-                "目前無法取得資訊，可能是來源服務暫時異常或查詢條件不受支援，請稍後再試。",
-            )
-            .await?;
+            ctx.say("目前無法取得資訊，可能是來源服務暫時異常或查詢條件不受支援，請稍後再試。")
+                .await?;
         }
     }
     Ok(())

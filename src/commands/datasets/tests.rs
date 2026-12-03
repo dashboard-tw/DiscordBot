@@ -3,6 +3,21 @@ use serde_json::json;
 use std::time::Duration;
 
 #[tokio::test]
+async fn chart_errors_and_panics_fall_back_to_text() {
+    assert!(
+        optional_chart(|| Err("font unavailable".to_owned()))
+            .await
+            .is_none()
+    );
+    assert!(optional_chart(|| panic!("renderer failed")).await.is_none());
+    assert!(optional_chart(|| Ok(None)).await.is_none());
+    let chart = optional_chart(|| Ok(Some(CreateAttachment::bytes(vec![1], "chart.png"))))
+        .await
+        .unwrap();
+    assert_eq!(chart.filename, "chart.png");
+}
+
+#[tokio::test]
 async fn image_reply_falls_back_to_text_for_blocked_urls() {
     for url in [
         "invalid://image",
@@ -10,7 +25,9 @@ async fn image_reply_falls_back_to_text_for_blocked_urls() {
         "https://169.254.169.254/latest/meta-data/",
         "https://example.com/image.png",
     ] {
-        let (embed, attachment) = attach_image(CreateEmbed::new().title("test").image(url)).await.unwrap();
+        let (embed, attachment) = attach_image(CreateEmbed::new().title("test").image(url))
+            .await
+            .unwrap();
         assert!(attachment.is_none(), "{url}");
         let embed = serde_json::to_value(embed).unwrap();
         assert_eq!(embed["title"], "test");
@@ -44,13 +61,18 @@ fn generated_chart_is_png_and_skips_embeds_with_an_existing_image() {
 
 #[test]
 fn dimensionless_indices_generate_charts_but_identifiers_do_not() {
-    for (dataset, key) in [("aqi_obs", "aqi"), ("uv_obs", "uvi"), ("aqi_forecast", "aqi")] {
+    for (dataset, key) in [
+        ("aqi_obs", "aqi"),
+        ("uv_obs", "uvi"),
+        ("aqi_forecast", "aqi"),
+    ] {
         let response = DatasetResponse {
             body: json!({"data": [{"site_id": "001", key: " 7.5 "}]}),
             cached: false,
             age: Duration::ZERO,
         };
-        let chart = generated_chart(&CreateEmbed::new(), dataset, Endpoint::Latest, &response, 1).unwrap();
+        let chart =
+            generated_chart(&CreateEmbed::new(), dataset, Endpoint::Latest, &response, 1).unwrap();
         assert!(chart.is_some(), "{dataset} should render {key}");
     }
     let response = DatasetResponse {
@@ -58,7 +80,17 @@ fn dimensionless_indices_generate_charts_but_identifiers_do_not() {
         cached: false,
         age: Duration::ZERO,
     };
-    assert!(generated_chart(&CreateEmbed::new(), "weather_obs", Endpoint::Latest, &response, 1).unwrap().is_none());
+    assert!(
+        generated_chart(
+            &CreateEmbed::new(),
+            "weather_obs",
+            Endpoint::Latest,
+            &response,
+            1
+        )
+        .unwrap()
+        .is_none()
+    );
 }
 
 #[test]
@@ -74,8 +106,12 @@ fn charts_follow_pages_support_single_rows_and_skip_sites() {
         age: Duration::ZERO,
     };
     let embed = CreateEmbed::new();
-    let first = generated_chart(&embed, "weather_obs", Endpoint::Latest, &response, 1).unwrap().unwrap();
-    let second = generated_chart(&embed, "weather_obs", Endpoint::Latest, &response, 2).unwrap().unwrap();
+    let first = generated_chart(&embed, "weather_obs", Endpoint::Latest, &response, 1)
+        .unwrap()
+        .unwrap();
+    let second = generated_chart(&embed, "weather_obs", Endpoint::Latest, &response, 2)
+        .unwrap()
+        .unwrap();
     assert_ne!(first.data, second.data);
     let decoder = png::Decoder::new(std::io::Cursor::new(&second.data));
     let mut reader = decoder.read_info().unwrap();
@@ -83,38 +119,88 @@ fn charts_follow_pages_support_single_rows_and_skip_sites() {
     let info = reader.next_frame(&mut pixels).unwrap();
     assert_eq!((info.width, info.height), (1200, 630));
     for page in [0, 3, u32::MAX] {
-        assert!(generated_chart(&embed, "weather_obs", Endpoint::Latest, &response, page).unwrap().is_none());
+        assert!(
+            generated_chart(&embed, "weather_obs", Endpoint::Latest, &response, page)
+                .unwrap()
+                .is_none()
+        );
     }
-    assert!(generated_chart(&embed, "weather_obs", Endpoint::Sites, &response, 1).unwrap().is_none());
+    assert!(
+        generated_chart(&embed, "weather_obs", Endpoint::Sites, &response, 1)
+            .unwrap()
+            .is_none()
+    );
 }
 
 #[tokio::test]
 async fn generated_chart_reply_keeps_attachment_reference() {
     let attachment = CreateAttachment::bytes(vec![1, 2, 3], "dataset-chart.png");
-    let (embed, downloaded) = attach_image(CreateEmbed::new().image("attachment://dataset-chart.png")).await.unwrap();
+    let (embed, downloaded) =
+        attach_image(CreateEmbed::new().image("attachment://dataset-chart.png"))
+            .await
+            .unwrap();
     assert!(downloaded.is_none());
     let value = serde_json::to_value(&embed).unwrap();
-    assert_eq!(value["image"]["url"], format!("attachment://{}", attachment.filename));
+    assert_eq!(
+        value["image"]["url"],
+        format!("attachment://{}", attachment.filename)
+    );
     build_reply(embed, Some(attachment)).await.unwrap();
 }
 
 #[test]
 fn single_page_commands_have_no_page_parameter() {
     let commands = crate::commands::all();
-    let single_page = ["radar_image", "satellite_image", "radar_layer", "cloud_layer", "wind_layer", "power_load"];
+    let single_page = [
+        "radar_image",
+        "satellite_image",
+        "radar_layer",
+        "cloud_layer",
+        "wind_layer",
+        "power_load",
+    ];
     for name in single_page {
-        let command = commands.iter().flat_map(|group| &group.subcommands).find(|command| command.name == name).unwrap();
-        assert!(!command.parameters.iter().any(|parameter| parameter.name == "page"), "{name}");
+        let command = commands
+            .iter()
+            .flat_map(|group| &group.subcommands)
+            .find(|command| command.name == name)
+            .unwrap();
+        assert!(
+            !command
+                .parameters
+                .iter()
+                .any(|parameter| parameter.name == "page"),
+            "{name}"
+        );
     }
-    let observation = commands.iter().flat_map(|group| &group.subcommands).find(|command| command.name == "observation").unwrap();
-    assert!(observation.parameters.iter().any(|parameter| parameter.name == "page"));
+    let observation = commands
+        .iter()
+        .flat_map(|group| &group.subcommands)
+        .find(|command| command.name == "observation")
+        .unwrap();
+    assert!(
+        observation
+            .parameters
+            .iter()
+            .any(|parameter| parameter.name == "page")
+    );
 }
 
 #[test]
 fn image_urls_are_rendered_as_images_without_truncation() {
     for (dataset, key, url, expected) in [
-        ("radar_image", "url", "/images/radar_test.png", "https://dashboard.tw/images/radar_test.png"),
-        ("earthquake", "image_url", "https://example.com/earthquake_test.png", "https://example.com/earthquake_test.png"),
+        (
+            "radar_image",
+            "url",
+            "/images/radar_test.png",
+            "https://dashboard.tw/images/radar_test.png",
+        ),
+        (
+            "earthquake",
+            "image_url",
+            "https://example.com/earthquake_test.png",
+            "https://example.com/earthquake_test.png",
+        ),
     ] {
         let long_url = format!("{url}?signature={}", "a".repeat(150));
         let response = DatasetResponse {
@@ -122,23 +208,41 @@ fn image_urls_are_rendered_as_images_without_truncation() {
             cached: false,
             age: Duration::ZERO,
         };
-        let first = serde_json::to_value(build_embed(dataset, Endpoint::Latest, &response, 1).unwrap()).unwrap();
-        assert_eq!(first["image"]["url"], format!("{expected}?signature={}", "a".repeat(150)));
+        let first =
+            serde_json::to_value(build_embed(dataset, Endpoint::Latest, &response, 1).unwrap())
+                .unwrap();
+        assert_eq!(
+            first["image"]["url"],
+            format!("{expected}?signature={}", "a".repeat(150))
+        );
         assert!(!first["fields"].to_string().contains("signature="));
-        let second = serde_json::to_value(build_embed(dataset, Endpoint::Latest, &response, 2).unwrap()).unwrap();
-        assert_eq!(second["image"]["url"], "https://dashboard.tw/images/second.png");
+        let second =
+            serde_json::to_value(build_embed(dataset, Endpoint::Latest, &response, 2).unwrap())
+                .unwrap();
+        assert_eq!(
+            second["image"]["url"],
+            "https://dashboard.tw/images/second.png"
+        );
     }
 }
 
 #[test]
 fn missing_or_unsupported_image_urls_are_not_embedded() {
-    for url in [Value::Null, json!("  "), json!("javascript:alert(1)"), json!("file:///image.png")] {
+    for url in [
+        Value::Null,
+        json!("  "),
+        json!("javascript:alert(1)"),
+        json!("file:///image.png"),
+    ] {
         let response = DatasetResponse {
             body: json!({"data": [{"url": url}]}),
             cached: false,
             age: Duration::ZERO,
         };
-        let embed = serde_json::to_value(build_embed("radar_image", Endpoint::Latest, &response, 1).unwrap()).unwrap();
+        let embed = serde_json::to_value(
+            build_embed("radar_image", Endpoint::Latest, &response, 1).unwrap(),
+        )
+        .unwrap();
         assert!(embed.get("image").is_none());
     }
 }

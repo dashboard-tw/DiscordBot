@@ -3,6 +3,11 @@ FROM rust:bookworm AS builder
 
 WORKDIR /app
 
+# Plotters TTF backend requires Fontconfig/FreeType headers during compilation.
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends pkg-config libfontconfig1-dev libfreetype6-dev && \
+    rm -rf /var/lib/apt/lists/*
+
 # 複製相依性設定檔
 COPY Cargo.toml Cargo.lock ./
 
