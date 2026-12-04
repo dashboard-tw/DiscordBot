@@ -76,11 +76,16 @@ pub async fn sample(
 ) -> Result<(), Error> {
     ctx.defer().await?;
     let codes = get_code(&language).await?;
+    let description = if codes.len() > 4000 {
+        "程式碼檔案過大，請自行至GitHub SampleCode查看"
+    } else {
+        &format!("```{}\n{}```", language, codes)
+    };
     let embed = CreateEmbed::new()
         .title(format!("{} 範例", language))
-        .description(format!("```{}\n{}```", language, codes))
-        .color(0x3498db)
-        .url(format!("{}/SampleCode", GITHUB_URL));
+        .description(description)
+        .color(0x3498db);
+    
     let components = vec![
         CreateActionRow::Buttons(vec![
             CreateButton::new_link("https://dashboard.tw")
