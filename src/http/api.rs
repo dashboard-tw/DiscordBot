@@ -71,7 +71,7 @@ pub(super) async fn request(url: Url) -> Result<Response, Error> {
         let mut builder = HttpClient::get()
             .client
             .get(url.clone())
-            .timeout(Duration::from_secs(30));
+            .timeout(Duration::from_secs(10));
         builder = builder.bearer_auth(&bearer);
         let response = builder.send().await.map_err(|_| "無法連線至資料服務")?;
         if response.status() == StatusCode::UNAUTHORIZED && attempt == 0 {

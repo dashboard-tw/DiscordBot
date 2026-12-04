@@ -19,7 +19,7 @@ pub async fn refresh(ctx: Context<'_>) -> Result<(), Error> {
         return Ok(());
     }
 
-    ctx.defer_ephemeral().await?;
+    ctx.defer().await?;
     let start = Instant::now();
     let result = token::refresh_token(config).await;
     let content = refresh_message(result, start.elapsed());

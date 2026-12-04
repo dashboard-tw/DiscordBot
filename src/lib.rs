@@ -9,3 +9,4 @@ pub mod tasks;
 pub mod token;
 pub mod logger;
 pub mod visual;
+pub mod sample;

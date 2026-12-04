@@ -8,6 +8,7 @@ mod society;
 mod transport;
 mod weather;
 mod weather_sites;
+mod docs;
 
 pub mod presentation;
 
@@ -23,5 +24,6 @@ pub fn all() -> Vec<poise::Command<Data, Error>> {
         living::command(),
         transport::command(),
         society::command(),
+        docs::command(),
     ]
 }

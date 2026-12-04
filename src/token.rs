@@ -33,7 +33,7 @@ async fn fetch_token_from(config: &Config, base_url: &str) -> Result<TokenAnswer
     let response = HttpClient::get()
         .client
         .post(format!("{}/auth/token", base_url.trim_end_matches('/')))
-        .timeout(std::time::Duration::from_secs(30))
+        .timeout(std::time::Duration::from_secs(10))
         .form(&[
             ("grant_type", "client_credentials"),
             ("client_id", config.bot.client_config.id.as_str()),

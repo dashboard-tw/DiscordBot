@@ -2519,6 +2519,7 @@ dependencies = [
 name = "twdash-bot"
 version = "0.1.0"
 dependencies = [
+ "base64 0.23.1",
  "colored",
  "figlet-rs",
  "plotters",
