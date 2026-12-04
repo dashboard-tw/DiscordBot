@@ -1,5 +1,5 @@
 use crate::{
-    config::GITHUB_URL,
+    logger,
     bot::Error,
     cache::{self, CacheValue},
     http::HttpClient,
@@ -15,6 +15,7 @@ struct GithubData {
 pub async fn get_languages() -> Result<Vec<String>, Error> {
     if let Some(CacheValue::Text(json_str)) = cache::get_value("languages").await {
         if let Ok(cached_languages) = serde_json::from_str::<Vec<String>>(&json_str) {
+            logger::debug!("Get {} data from cache", cached_languages.len());
             return Ok(cached_languages);
         }
     }
@@ -28,17 +29,16 @@ pub async fn get_languages() -> Result<Vec<String>, Error> {
 }
 
 async fn _get_languages() -> Result<Vec<String>, Error> {
-    let base_url = GITHUB_URL.trim_end_matches('/');
-    let url = format!("{}/samplecode/contents", base_url);
+    let url = "https://api.github.com/repos/dashboard-tw/SampleCode/contents/";
     let response = HttpClient::get()
         .client
-        .get(&url)
+        .get(url)
         .send()
         .await?
         .error_for_status()?;
 
     let formatted_data = response.json::<Vec<GithubData>>().await?;
-
+    logger::debug!("Fetched {} data from github", formatted_data.len());
     let languages = formatted_data
         .into_iter()
         .filter(|item| item.ftype == "dir")
