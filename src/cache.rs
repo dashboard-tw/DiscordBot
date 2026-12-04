@@ -2,8 +2,6 @@ use std::collections::HashMap;
 use std::sync::{Arc, OnceLock};
 use tokio::sync::RwLock;
 
-use crate::cache;
-
 #[derive(Clone, Debug, PartialEq)]
 pub enum CacheValue {
     Text(String),
@@ -56,7 +54,7 @@ pub async fn get_token_answer() -> Result<TokenAnswer, String> {
     if let Some(token) = &data.token {
         Ok(token.clone())
     } else {
-        Ok(cache::TokenAnswer {
+        Ok(TokenAnswer {
             access_token: "token".to_string(),
             expires_in: 0,
         })

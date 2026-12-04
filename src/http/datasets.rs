@@ -53,6 +53,26 @@ pub struct DatasetClient {
     entries: Mutex<HashMap<Key, Arc<Mutex<Entry>>>>,
 }
 
+#[derive(Clone, Default)]
+pub struct SampleLanguages {
+    c: Vec<String>,
+    cpp: Vec<String>,
+    csharp: Vec<String>,
+    curl: String,
+    go: Vec<String>,
+    java: String,
+    javascript: String,
+    kotlin: String,
+    mcp: Vec<String>,
+    php: String,
+    powershell: String,
+    python: String,
+    r: String,
+    ruby: String,
+    rust: Vec<String>,
+    swift: String,
+}
+
 pub struct DatasetResponse<T> {
     pub body: T,
     pub cached: bool,

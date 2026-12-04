@@ -8,6 +8,7 @@ mod society;
 mod transport;
 mod weather;
 mod weather_sites;
+mod docs;
 
 pub mod presentation;
 
