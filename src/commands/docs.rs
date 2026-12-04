@@ -1,12 +1,17 @@
 
+use poise::CreateReply;
 use poise::serenity_prelude::{
     AutocompleteChoice,
     CreateAutocompleteResponse,
+    CreateEmbed,
+    CreateActionRow,
+    CreateButton,
 };
 use tokio::sync::OnceCell;
 
+use crate::config::{GITHUB_URL};
 use crate::bot::{Context, Error};
-use crate::sample::codes::get_languages;
+use crate::sample::{languages::get_languages, codes::get_code};
 
 static LANGUAGES: OnceCell<Vec<String>> = OnceCell::const_new();
 
@@ -69,7 +74,23 @@ pub async fn sample(
     #[autocomplete = "autocomplete_language"]
     language: String,
 ) -> Result<(), Error> {
-    ctx.say(format!("Choose: {}", language)).await?;
+    ctx.defer().await?;
+    let codes = get_code(&language).await?;
+    let embed = CreateEmbed::new()
+        .title(format!("{} 範例", language))
+        .description(format!("```{}\n{}```", language, codes))
+        .color(0x3498db)
+        .url(format!("{}/SampleCode", GITHUB_URL));
+    let components = vec![
+        CreateActionRow::Buttons(vec![
+            CreateButton::new_link("https://dashboard.tw")
+                .label("dashboard.tw"),
+            CreateButton::new_link(GITHUB_URL)
+                .label("GitHub"),
+        ])
+    ];
+    let builder = CreateReply::new().embed(embed).components(components);
+    ctx.send(builder).await?;
     Ok(())
 }
 
