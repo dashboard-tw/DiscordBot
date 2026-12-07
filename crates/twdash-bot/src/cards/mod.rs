@@ -20,7 +20,7 @@ pub use detail::build_detail;
 pub use error::build_error;
 pub use interaction::{handle_component, send_dataset};
 pub use list::{Extras, build_view};
-pub use render::{Rendered, attach_sites, render};
+pub use render::{CachedChart, ChartKey, Rendered, attach_sites, render};
 pub use rows::row_image;
 pub use state::State;
 pub use theme::{ACCENT, ERROR_ACCENT};

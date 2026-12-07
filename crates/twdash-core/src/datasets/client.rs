@@ -3,6 +3,7 @@
 use std::{
     collections::HashMap,
     sync::Arc,
+    sync::atomic::{AtomicU64, Ordering},
     time::{Duration, Instant},
 };
 
@@ -19,6 +20,12 @@ use crate::{
     models::common::{LatestResponse, SitesResponse},
 };
 
+/// A new body version; never 0, so 0 can mean "no body".
+fn next_version() -> u64 {
+    static NEXT: AtomicU64 = AtomicU64::new(1);
+    NEXT.fetch_add(1, Ordering::Relaxed)
+}
+
 /// Most distinct queries kept at once.
 pub(super) const MAX_ENTRIES: usize = 512;
 
@@ -33,6 +40,9 @@ pub struct DatasetResponse<T> {
     /// Upstream is failing and this is the last copy it served.
     pub stale: bool,
     pub age: Duration,
+    /// Names this body: it changes only when upstream sends new data, so results derived from
+    /// the body (such as charts) can be cached under it.
+    pub version: u64,
 }
 
 impl DatasetClient {
@@ -104,6 +114,7 @@ impl DatasetClient {
                 cached: true,
                 stale: false,
                 age: completed.elapsed(),
+                version: entry.version,
             });
         }
         // Upstream failed recently: wait out the backoff instead of asking again.
@@ -122,6 +133,7 @@ impl DatasetClient {
                 let body = Arc::new(body);
                 entry.body = Some(body.clone());
                 entry.etag = etag;
+                entry.version = next_version();
                 Ok(body)
             }
             Ok(Fetched::NotModified) => entry.body.clone().ok_or_else(|| {
@@ -142,6 +154,7 @@ impl DatasetClient {
                     cached: false,
                     stale: false,
                     age: Duration::ZERO,
+                    version: entry.version,
                 })
             }
             Err(error) => {

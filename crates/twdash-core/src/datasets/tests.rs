@@ -85,6 +85,50 @@ async fn expired_queries_refresh_and_failures_are_retried() {
 }
 
 #[tokio::test]
+async fn versions_change_only_with_new_data() {
+    let client = DatasetClient::default();
+    let first: DatasetResponse<Value> = client
+        .request_with(key("A"), |_| async { body(json!({"data": [1]})) })
+        .await
+        .unwrap();
+    assert_ne!(first.version, 0);
+    let cached: DatasetResponse<Value> = client
+        .request_with(key("A"), |_| async { panic!("cache hit") })
+        .await
+        .unwrap();
+    assert_eq!(cached.version, first.version);
+    expire(&client, &key("A")).await;
+    let revalidated: DatasetResponse<Value> = client
+        .request_with(key("A"), |_| async { Ok(Fetched::NotModified) })
+        .await
+        .unwrap();
+    assert_eq!(revalidated.version, first.version, "304 keeps the version");
+    expire(&client, &key("A")).await;
+    let stale: DatasetResponse<Value> = client
+        .request_with(key("A"), |_| async { Err(Error::upstream("down")) })
+        .await
+        .unwrap();
+    assert_eq!(
+        stale.version, first.version,
+        "the stale copy keeps its version"
+    );
+    end_backoff(&client, &key("A")).await;
+    let changed: DatasetResponse<Value> = client
+        .request_with(key("A"), |_| async { body(json!({"data": [2]})) })
+        .await
+        .unwrap();
+    assert_ne!(changed.version, first.version, "new data, new version");
+    let other: DatasetResponse<Value> = client
+        .request_with(key("B"), |_| async { body(json!({"data": [2]})) })
+        .await
+        .unwrap();
+    assert_ne!(
+        other.version, changed.version,
+        "versions are unique across queries"
+    );
+}
+
+#[tokio::test]
 async fn expired_queries_revalidate_with_their_etag() {
     let client = DatasetClient::default();
     let _: DatasetResponse<Value> = client

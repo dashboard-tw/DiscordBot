@@ -75,6 +75,7 @@ mod tests {
                 cached: true,
                 stale: false,
                 age: Duration::from_secs(10),
+                version: 1,
             };
             let extras = Extras {
                 chart: None,

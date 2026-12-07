@@ -23,6 +23,7 @@ fn response(body: Value) -> DatasetResponse<Value> {
         cached: false,
         stale: false,
         age: Duration::ZERO,
+        version: 1,
     }
 }
 

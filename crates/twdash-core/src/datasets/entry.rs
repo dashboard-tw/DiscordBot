@@ -17,6 +17,8 @@ pub(super) struct Entry {
     /// Last good body and its ETag, kept after expiry to revalidate with `If-None-Match`.
     pub(super) body: Option<Arc<serde_json::Value>>,
     pub(super) etag: Option<String>,
+    /// Version of `body`, see `DatasetResponse::version`.
+    pub(super) version: u64,
     /// When `body` was last confirmed current by upstream.
     pub(super) fetched: Option<Instant>,
     /// Consecutive failed fetches, and when the next fetch may be tried.
@@ -40,6 +42,7 @@ impl Entry {
             cached: true,
             stale: true,
             age: self.fetched.map_or(Duration::ZERO, |t| t.elapsed()),
+            version: self.version,
         }))
     }
 }

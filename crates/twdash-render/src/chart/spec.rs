@@ -3,7 +3,7 @@
 use crate::format::Field;
 use crate::levels::Level;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum ChartKind {
     Map,
     Bar,

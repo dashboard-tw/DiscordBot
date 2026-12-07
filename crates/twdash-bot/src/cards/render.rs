@@ -8,10 +8,11 @@ use super::{
 use crate::{app::Data, logger};
 use poise::serenity_prelude::CreateAttachment;
 use serde_json::{Map, Value};
-use std::collections::HashMap;
+use std::{collections::HashMap, sync::Arc};
 use twdash_core::datasets::{DatasetResponse, Endpoint, Query};
 use twdash_core::presentation::presentation;
-use twdash_render::chart;
+use twdash_core::{image::Image, presentation::Presentation, schema::Field};
+use twdash_render::chart::{self, ChartKind, ChartOptions};
 
 pub(super) const CHART_FILE: &str = "chart.png";
 
@@ -134,6 +135,7 @@ pub async fn render(data: &Data, state: &mut State) -> Result<Rendered, String> 
         && response.body["data"]
             .as_array()
             .is_some_and(|rows| unnamed_site_key(rows).is_some());
+    let mut names_version = None;
     if needs_names {
         let query = Query {
             county: state.county.clone(),
@@ -145,6 +147,7 @@ pub async fn render(data: &Data, state: &mut State) -> Result<Rendered, String> 
             .await
         {
             Ok(sites) => {
+                names_version = Some(sites.version);
                 let sites = sites.body["data"].as_array().cloned().unwrap_or_default();
                 if let Some(rows) = response.body["data"].as_array_mut() {
                     attach_sites(rows, &sites);
@@ -169,50 +172,56 @@ pub async fn render(data: &Data, state: &mut State) -> Result<Rendered, String> 
     if let Some(url) =
         page_row.and_then(|row| row_image(&state.dataset, state.endpoint, fields, row))
     {
-        match twdash_core::image::download(&url).await {
+        match image(data, &url).await {
             Ok(file) => {
                 media = Some(format!("attachment://{}", file.filename));
                 media_alt = info.title.to_owned();
-                attachment = Some(CreateAttachment::bytes(file.bytes, file.filename));
+                attachment = Some(CreateAttachment::bytes(
+                    file.bytes.clone(),
+                    file.filename.clone(),
+                ));
             }
             Err(error) => logger::error!("Dataset image download failed: {error}"),
         }
     } else if matches!(state.endpoint, Endpoint::Latest) {
-        let measure_key = state.measure.and_then(|i| {
-            chart::plan(info.title, "", fields, &rows, None, None)
-                .and_then(|(o, _)| o.measures.get(i).map(|f| f.key))
-        });
-        let subtitle = chart_subtitle(&response);
-        if let Some((options, spec)) = chart::plan(
-            info.title,
-            &subtitle,
-            fields,
-            &rows,
-            measure_key,
-            state.chart,
-        ) {
-            let rendered = tokio::task::spawn_blocking(move || {
-                chart::render(&spec).map_err(|e| e.to_string())
-            })
-            .await;
-            match rendered {
-                Ok(Ok(png)) => {
-                    attachment = Some(CreateAttachment::bytes(png, CHART_FILE));
-                    media = Some(format!("attachment://{CHART_FILE}"));
-                    media_alt = format!("{}：{}", info.title, options.measure.label);
-                    state.measure = options
-                        .measures
-                        .iter()
-                        .position(|f| f.key == options.measure.key);
-                    state.chart = Some(options.kind);
-                    chart_options = Some(options);
-                }
-                Ok(Err(error)) => logger::error!(
-                    "Chart for {} failed; sending text only: {error}",
-                    state.dataset
-                ),
-                Err(error) => logger::error!("Chart task for {} failed: {error}", state.dataset),
-            }
+        let key = ChartKey {
+            dataset: state.dataset.clone(),
+            endpoint: state.endpoint,
+            county: state.county.clone(),
+            site: state.site.clone(),
+            measure: state.measure,
+            chart: state.chart,
+            data: response.version,
+            names: names_version,
+        };
+        let chart = match data.charts.get(&key) {
+            Some(chart) => Some(chart),
+            None => draw_chart(&info, fields, &rows, &response, state)
+                .await
+                .map(|chart| {
+                    let chart = Arc::new(chart);
+                    // The card's buttons ask again with the choice made here, so keep the
+                    // chart under that choice as well.
+                    let chosen = ChartKey {
+                        measure: chart.measure_index(),
+                        chart: Some(chart.options.kind),
+                        ..key.clone()
+                    };
+                    if chosen != key {
+                        data.charts.insert(chosen, chart.clone(), chart.png.len());
+                    }
+                    data.charts.insert(key, chart.clone(), chart.png.len());
+                    chart
+                }),
+        };
+        if let Some(chart) = chart {
+            let options = &chart.options;
+            attachment = Some(CreateAttachment::bytes(chart.png.clone(), CHART_FILE));
+            media = Some(format!("attachment://{CHART_FILE}"));
+            media_alt = format!("{}：{}", info.title, options.measure.label);
+            state.measure = chart.measure_index();
+            state.chart = Some(options.kind);
+            chart_options = Some(options.clone());
         }
     }
     let extras = Extras {
@@ -225,4 +234,82 @@ pub async fn render(data: &Data, state: &mut State) -> Result<Rendered, String> 
         components,
         attachment,
     })
+}
+
+/// What identifies a drawn chart: the query, the chart the user picked and the data it shows.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct ChartKey {
+    dataset: String,
+    endpoint: Endpoint,
+    county: Option<String>,
+    site: Option<String>,
+    measure: Option<usize>,
+    chart: Option<ChartKind>,
+    /// Version of the rows, and of the station list their names came from.
+    data: u64,
+    names: Option<u64>,
+}
+
+/// A drawn chart and the choices it offers.
+pub struct CachedChart {
+    options: ChartOptions,
+    png: Vec<u8>,
+}
+
+impl CachedChart {
+    /// Position of the shown measure in the chart's measure list.
+    fn measure_index(&self) -> Option<usize> {
+        let shown = self.options.measure.key;
+        self.options.measures.iter().position(|f| f.key == shown)
+    }
+}
+
+/// Plans and draws the chart for `rows`, or `None` when they have nothing to chart.
+async fn draw_chart(
+    info: &Presentation,
+    fields: &[Field],
+    rows: &[Value],
+    response: &DatasetResponse<Value>,
+    state: &State,
+) -> Option<CachedChart> {
+    let measure_key = state.measure.and_then(|i| {
+        chart::plan(info.title, "", fields, rows, None, None)
+            .and_then(|(o, _)| o.measures.get(i).map(|f| f.key))
+    });
+    let subtitle = chart_subtitle(response);
+    let (options, spec) = chart::plan(
+        info.title,
+        &subtitle,
+        fields,
+        rows,
+        measure_key,
+        state.chart,
+    )?;
+    let rendered =
+        tokio::task::spawn_blocking(move || chart::render(&spec).map_err(|e| e.to_string())).await;
+    match rendered {
+        Ok(Ok(png)) => Some(CachedChart { options, png }),
+        Ok(Err(error)) => {
+            logger::error!(
+                "Chart for {} failed; sending text only: {error}",
+                state.dataset
+            );
+            None
+        }
+        Err(error) => {
+            logger::error!("Chart task for {} failed: {error}", state.dataset);
+            None
+        }
+    }
+}
+
+/// A dataset image, downloaded at most once per `IMAGE_TTL`.
+async fn image(data: &Data, url: &str) -> Result<Arc<Image>, twdash_core::Error> {
+    if let Some(image) = data.images.get(&url.to_owned()) {
+        return Ok(image);
+    }
+    let image = Arc::new(twdash_core::image::download(url).await?);
+    data.images
+        .insert(url.to_owned(), image.clone(), image.bytes.len());
+    Ok(image)
 }
