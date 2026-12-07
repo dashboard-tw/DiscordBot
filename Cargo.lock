@@ -2556,7 +2556,6 @@ dependencies = [
 name = "twdash-render"
 version = "0.1.0"
 dependencies = [
- "discordrs",
  "plotters",
  "png 0.18.1",
  "serde_json",

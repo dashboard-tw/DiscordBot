@@ -12,4 +12,3 @@ twdash-core.workspace = true
 plotters.workspace = true
 png.workspace = true
 serde_json.workspace = true
-discordrs.workspace = true

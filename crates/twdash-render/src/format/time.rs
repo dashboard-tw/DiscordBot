@@ -1,5 +1,3 @@
-use discordrs::formatters::{TimestampStyle, timestamp};
-
 /// Unix seconds of an RFC 3339 time such as `2026-12-04T11:29:09.146+08:00`.
 pub fn parse_timestamp(text: &str) -> Option<i64> {
     let text = text.trim();
@@ -39,9 +37,4 @@ pub fn parse_timestamp(text: &str) -> Option<i64> {
     let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
     let days = era * 146_097 + doe - 719_468;
     Some(days * 86_400 + hour * 3600 + minute * 60 + second - offset)
-}
-
-/// Discord timestamp markup, e.g. `<t:1733282949:s>`.
-pub fn discord_time(unix: i64, style: TimestampStyle) -> String {
-    timestamp(unix).style(style).to_string()
 }

@@ -2,7 +2,7 @@
 
 use twdash_core::presentation::presentation;
 use twdash_core::datasets::DatasetResponse;
-use twdash_render::format::{clean, format_value, row_title};
+use twdash_render::format::row_title;
 use discordrs::{
     builders::{
         ComponentsV2Message, ContainerBuilder, MediaGalleryBuilder,
@@ -11,7 +11,7 @@ use discordrs::{
     types::MediaGalleryItem,
 };
 use serde_json::Value;
-use super::{rows::{fields_for, row_image}, state::State, text::footer, theme::ACCENT};
+use super::{markup::{clean, format_value}, rows::{fields_for, row_image}, state::State, text::footer, theme::ACCENT};
 
 /// A private card with every field of one row.
 pub fn build_detail(state: &State, response: &DatasetResponse<Value>, index: usize) -> Result<Value, &'static str> {

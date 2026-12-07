@@ -281,3 +281,14 @@ fn every_dataset_card_fits_discord_limits() {
         assert!(!shown.chars().any(is_emoji), "{dataset}: no decorative emoji in {shown}");
     }
 }
+
+#[test]
+fn field_values_are_escaped_for_discord() {
+    use super::markup::format_value;
+    let text = format::field("name", "名稱", "", Kind::Text, &[]);
+    assert_eq!(format_value(&text, &json!("<@1> *x*")).unwrap(), r"‹＠1> \*x\*");
+    let time = format::field("observed_at", "時間", "", Kind::Timestamp, &[]);
+    assert_eq!(format_value(&time, &json!("2026-12-04T11:29:09+08:00")).unwrap(), "<t:1796354949:s>");
+    let price = format::field("price", "總價", "元", Kind::Integer, &[]);
+    assert_eq!(format_value(&price, &json!(4_063_994)).unwrap(), "4,063,994 元");
+}

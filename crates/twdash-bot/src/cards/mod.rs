@@ -9,6 +9,7 @@ mod detail;
 mod error;
 mod interaction;
 mod list;
+mod markup;
 mod render;
 mod rows;
 mod state;

@@ -2,7 +2,8 @@
 
 use twdash_core::presentation::Presentation;
 use twdash_core::datasets::Endpoint;
-use twdash_render::format::{Field, format_value, width};
+use twdash_render::format::{Field, width};
+use super::markup::format_value;
 use serde_json::{Map, Value};
 
 pub(super) fn image_key(dataset: &str, endpoint: Endpoint, fields: &[Field]) -> Option<&'static str> {

@@ -2,11 +2,11 @@
 
 use twdash_core::presentation::Presentation;
 use twdash_core::datasets::{DatasetResponse, Endpoint};
-use twdash_render::format::{self, clean, discord_time};
+use twdash_render::format;
 use discordrs::formatters::TimestampStyle;
 use serde_json::Value;
 use std::time::Duration;
-use super::{state::State};
+use super::{markup::{clean, discord_time}, state::State};
 
 pub(super) fn summary(info: &Presentation, state: &State, response: &DatasetResponse<Value>, total: usize, start: usize, shown: usize) -> String {
     let mut parts = vec![if total == 0 {

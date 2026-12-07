@@ -5,7 +5,7 @@ use crate::logger;
 use twdash_core::datasets::{DatasetResponse, Endpoint};
 use twdash_render::{
     chart::ChartOptions,
-    format::{COUNTIES, Kind, clean, row_title},
+    format::{COUNTIES, Kind, row_title},
 };
 use discordrs::{
     builders::{
@@ -18,6 +18,7 @@ use discordrs::{
 };
 use serde_json::Value;
 use super::{
+    markup::clean,
     rows::{fields_for, image_key, page_size, row_lines},
     state::State,
     text::{footer, summary},
