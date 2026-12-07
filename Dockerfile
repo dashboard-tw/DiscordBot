@@ -1,3 +1,5 @@
+# syntax=docker/dockerfile:1
+
 # --- Build Stage ---
 FROM rust:bookworm AS builder
 
@@ -7,7 +9,9 @@ WORKDIR /app
 COPY Cargo.toml Cargo.lock ./
 COPY crates ./crates
 
-RUN cargo build --release --locked -p twdash-bot
+# 套件下載與編譯產物放在 BuildKit 快取裡，改了程式碼也不必把相依套件全部重編。
+# 快取不會留在映像檔中，所以執行檔要在同一步複製出來。
+RUN --mount=type=cache,target=/usr/local/cargo/registry     --mount=type=cache,target=/usr/local/cargo/git     --mount=type=cache,target=/app/target     cargo build --release --locked -p twdash-bot &&     cp target/release/twdash-bot /app/twdash-bot
 
 # --- Runtime Stage ---
 FROM debian:bookworm-slim AS runner
@@ -27,7 +31,7 @@ RUN useradd -m -u 10001 -s /bin/sh botuser
 USER botuser
 
 # 複製編譯完成的執行檔
-COPY --from=builder /app/target/release/twdash-bot /app/twdash-bot
+COPY --from=builder /app/twdash-bot /app/twdash-bot
 COPY crates/twdash-render/assets/fonts/OFL.txt /app/font-OFL.txt
 
 # 預設環境變數

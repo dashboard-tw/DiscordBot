@@ -3,10 +3,10 @@ name: Dependency audit
 on:
   push:
     branches: [main]
-    paths: [Cargo.toml, Cargo.lock, deny.toml, .github/workflows/audit.yml]
+    paths: [Cargo.toml, 'crates/*/Cargo.toml', Cargo.lock, deny.toml, .github/workflows/audit.yml]
   pull_request:
     branches: [main]
-    paths: [Cargo.toml, Cargo.lock, deny.toml, .github/workflows/audit.yml]
+    paths: [Cargo.toml, 'crates/*/Cargo.toml', Cargo.lock, deny.toml, .github/workflows/audit.yml]
   # New advisories appear without any change here, so check weekly too.
   schedule:
     - cron: '0 2 * * 1'
