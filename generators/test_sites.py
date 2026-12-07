@@ -20,6 +20,6 @@ class StationMetadataTests(unittest.TestCase):
         text = generate(api)
         self.assertIn('("climate", false, true)', text)
         self.assertIn('("marine_obs", true, true)', text)
-        self.assertIn('("station_id","測站代碼","")', text)
-        self.assertIn('("name","name","")', text)
+        self.assertIn('Field{key:"station_id",label:"測站代碼",unit:"",kind:Kind::Text,values:&[]}', text)
+        self.assertIn('Field{key:"name",label:"name",unit:"",kind:Kind::Text,values:&[]}', text)
         self.assertEqual(text.count('=> Some'), 6)

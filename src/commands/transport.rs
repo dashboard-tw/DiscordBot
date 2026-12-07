@@ -5,14 +5,15 @@ use crate::http::datasets::Endpoint;
     slash_command,
     subcommands(
         "freeway_traffic",
-        "fuel_price",
-        "fuel_station",
         "rail_alert",
         "train",
         "bike",
-        "charging",
         "flight",
-        "traffic_accident"
+        "traffic_accident",
+        "car_park",
+        "bus_stop",
+        "vehicle_county",
+        "traffic_enforcement"
     )
 )]
 pub async fn transport(_ctx: Context<'_>) -> Result<(), Error> {
@@ -39,21 +40,6 @@ pub async fn freeway_traffic(
         page,
     )
     .await
-}
-#[poise::command(slash_command)]
-pub async fn fuel_price(
-    ctx: Context<'_>,
-    #[description = "顯示頁碼"] page: Option<u32>,
-) -> Result<(), Error> {
-    send_dataset(ctx, "fuel_price", Endpoint::Latest, None, None, page).await
-}
-#[poise::command(slash_command)]
-pub async fn fuel_station(
-    ctx: Context<'_>,
-    #[description = "縣市名稱或五位數代碼，例如臺北市或63000"] county: Option<String>,
-    #[description = "顯示頁碼"] page: Option<u32>,
-) -> Result<(), Error> {
-    send_dataset(ctx, "fuel_station", Endpoint::Latest, county, None, page).await
 }
 #[poise::command(slash_command)]
 pub async fn rail_alert(
@@ -106,28 +92,6 @@ pub async fn bike(
     .await
 }
 #[poise::command(slash_command)]
-pub async fn charging(
-    ctx: Context<'_>,
-    #[description = "縣市名稱或五位數代碼，例如臺北市或63000"] county: Option<String>,
-    #[description = "測站或觀測點代碼"] site: Option<String>,
-    #[description = "顯示測站清單以查找代碼"] stations: Option<bool>,
-    #[description = "顯示頁碼"] page: Option<u32>,
-) -> Result<(), Error> {
-    send_dataset(
-        ctx,
-        "ev_live",
-        if stations.unwrap_or(false) {
-            Endpoint::Sites
-        } else {
-            Endpoint::Latest
-        },
-        county,
-        site,
-        page,
-    )
-    .await
-}
-#[poise::command(slash_command)]
 pub async fn flight(
     ctx: Context<'_>,
     #[description = "縣市名稱或五位數代碼，例如臺北市或63000"] county: Option<String>,
@@ -165,6 +129,45 @@ pub async fn traffic_accident(
     )
     .await
 }
+#[poise::command(slash_command)]
+pub async fn car_park(
+    ctx: Context<'_>,
+    #[description = "縣市名稱或五位數代碼，例如臺北市或63000"] county: Option<String>,
+    #[description = "顯示頁碼"] page: Option<u32>,
+) -> Result<(), Error> {
+    send_dataset(ctx, "car_park", Endpoint::Latest, county, None, page).await
+}
+#[poise::command(slash_command)]
+pub async fn bus_stop(
+    ctx: Context<'_>,
+    #[description = "縣市名稱或五位數代碼，例如臺北市或63000"] county: Option<String>,
+    #[description = "顯示頁碼"] page: Option<u32>,
+) -> Result<(), Error> {
+    send_dataset(ctx, "bus_stop", Endpoint::Latest, county, None, page).await
+}
+#[poise::command(slash_command)]
+pub async fn vehicle_county(
+    ctx: Context<'_>,
+    #[description = "顯示頁碼"] page: Option<u32>,
+) -> Result<(), Error> {
+    send_dataset(ctx, "vehicle_county", Endpoint::Latest, None, None, page).await
+}
+#[poise::command(slash_command)]
+pub async fn traffic_enforcement(
+    ctx: Context<'_>,
+    #[description = "縣市名稱或五位數代碼，例如臺北市或63000"] county: Option<String>,
+    #[description = "顯示頁碼"] page: Option<u32>,
+) -> Result<(), Error> {
+    send_dataset(
+        ctx,
+        "traffic_enforcement",
+        Endpoint::Latest,
+        county,
+        None,
+        page,
+    )
+    .await
+}
 pub fn command() -> poise::Command<crate::bot::Data, Error> {
     let mut command = transport();
     command.description = Some("交通資訊查詢".into());
@@ -172,14 +175,15 @@ pub fn command() -> poise::Command<crate::bot::Data, Error> {
         subcommand.description = Some(
             match subcommand.name.as_ref() {
                 "freeway_traffic" => "查詢高速公路即時路況（路段旅行速率）",
-                "fuel_price" => "查詢中油汽柴油參考牌價（每週）",
-                "fuel_station" => "查詢台灣中油加油站",
                 "rail_alert" => "查詢臺鐵與高鐵營運通阻",
                 "train" => "查詢臺鐵列車即時位置與誤點",
                 "bike" => "查詢公共自行車即時車位（YouBike）",
-                "charging" => "查詢電動車充電站即時狀態",
                 "flight" => "查詢機場航班動態（全國各機場）",
                 "traffic_accident" => "查詢A1 類道路交通事故",
+                "car_park" => "查詢路外停車場與車位數",
+                "bus_stop" => "查詢市區公車站牌",
+                "vehicle_county" => "查詢汽機車登記數（各縣市每年）",
+                "traffic_enforcement" => "查詢各縣市每月取締酒駕與交通違規舉發件數",
                 _ => "資訊查詢",
             }
             .into(),

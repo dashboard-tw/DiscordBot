@@ -1,4 +1,26 @@
 #[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct Climate {
+    pub date: Option<String>,
+    pub rain_mm: Option<f64>,
+    pub station_id: Option<String>,
+    pub station_name: Option<String>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct ClimateSite {
+    pub end_year: Option<i64>,
+    pub month: Option<i64>,
+    pub rain_days: Option<f64>,
+    pub rain_mm: Option<f64>,
+    pub start_year: Option<i64>,
+    pub station_id: Option<String>,
+    pub station_name: Option<String>,
+    pub temp_max_c: Option<f64>,
+    pub temp_mean_c: Option<f64>,
+    pub temp_min_c: Option<f64>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct CloudLayer {
     pub east: Option<f64>,
     pub height: Option<i64>,
@@ -24,106 +46,50 @@ pub struct CountyForecast {
 }
 
 #[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct DebrisAlert {
-    pub alert_id: Option<String>,
-    pub alert_type: Option<String>,
-    pub county_code: Option<String>,
-    pub first_seen_at: Option<String>,
-    pub last_seen_at: Option<String>,
-    pub level: Option<String>,
-    pub name: Option<String>,
-    pub town: Option<String>,
-    pub updated_at: Option<String>,
-    pub village: Option<String>,
-}
-
-#[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct DisasterAlert {
-    pub alert_id: Option<String>,
-    pub color: Option<String>,
-    pub county_codes: Option<String>,
-    pub description: Option<String>,
-    pub effective_at: Option<String>,
-    pub expires_at: Option<String>,
-    pub first_seen_at: Option<String>,
-    pub headline: Option<String>,
+pub struct HealthWeatherNow {
+    pub ends_at: Option<String>,
+    pub geocode: Option<String>,
+    pub index_value: Option<i64>,
     pub kind: Option<String>,
-    pub last_seen_at: Option<String>,
-    pub lat: Option<f64>,
-    pub level: Option<String>,
-    pub lon: Option<f64>,
-    pub msg_type: Option<String>,
-    pub sender: Option<String>,
-    pub sent_at: Option<String>,
-    pub supersedes: Option<String>,
-    pub url: Option<String>,
+    pub max_temp_c: Option<i64>,
+    pub min_temp_c: Option<i64>,
+    pub starts_at: Option<String>,
+    pub warning: Option<String>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct Earthquake {
-    pub content: Option<String>,
-    pub county_intensities: Option<String>,
-    pub depth_km: Option<f64>,
-    pub earthquake_no: Option<i64>,
-    pub image_url: Option<String>,
-    pub issued_at: Option<String>,
-    pub lat: Option<f64>,
-    pub location: Option<String>,
-    pub lon: Option<f64>,
-    pub magnitude: Option<f64>,
-    pub max_intensity: Option<String>,
-    pub origin_time: Option<String>,
-    pub report_color: Option<String>,
-    pub report_id: Option<String>,
-    pub report_url: Option<String>,
-}
-
-#[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct EarthquakeLocal {
-    pub content: Option<String>,
-    pub county_intensities: Option<String>,
-    pub depth_km: Option<f64>,
-    pub earthquake_no: Option<i64>,
-    pub image_url: Option<String>,
-    pub issued_at: Option<String>,
-    pub lat: Option<f64>,
-    pub location: Option<String>,
-    pub lon: Option<f64>,
-    pub magnitude: Option<f64>,
-    pub max_intensity: Option<String>,
-    pub origin_time: Option<String>,
-    pub report_color: Option<String>,
-    pub report_id: Option<String>,
-    pub report_url: Option<String>,
-}
-
-#[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct FireIncident {
-    pub arrived_at: Option<String>,
-    pub case_id: Option<String>,
-    pub cause: Option<String>,
+pub struct HealthWeatherSite {
     pub county_code: Option<String>,
-    pub deaths: Option<i64>,
-    pub injuries: Option<i64>,
-    pub reported_at: Option<String>,
-    pub town: Option<String>,
+    pub geocode: Option<String>,
+    pub lat: Option<f64>,
+    pub lon: Option<f64>,
+    pub name: Option<String>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct FloodSensor {
-    pub depth_cm: Option<f64>,
+pub struct MarineObs {
+    pub air_temp_c: Option<f64>,
     pub observed_at: Option<String>,
-    pub station_code: Option<String>,
+    pub pressure_hpa: Option<f64>,
+    pub sea_temp_c: Option<f64>,
+    pub station_id: Option<String>,
+    pub tide_height_m: Option<f64>,
+    pub tide_level: Option<String>,
+    pub wave_dir: Option<String>,
+    pub wave_height_m: Option<f64>,
+    pub wave_period_s: Option<f64>,
+    pub wind_dir: Option<String>,
+    pub wind_ms: Option<f64>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct FloodSensorSite {
-    pub authority: Option<String>,
+pub struct MarineObsSite {
+    pub area: Option<String>,
     pub county_code: Option<String>,
     pub lat: Option<f64>,
     pub lon: Option<f64>,
     pub name: Option<String>,
-    pub station_code: Option<String>,
+    pub station_id: Option<String>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -182,75 +148,115 @@ pub struct SatelliteImage {
 }
 
 #[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct Shelter {
-    pub address: Option<String>,
-    pub code: Option<String>,
+pub struct SunMoon {
+    pub civil_dawn: Option<String>,
+    pub civil_dusk: Option<String>,
     pub county_code: Option<String>,
-    pub disaster_types: Option<String>,
-    pub for_weaker: Option<bool>,
-    pub indoor: Option<bool>,
-    pub is_open: Option<bool>,
-    pub last_seen_at: Option<String>,
+    pub date: Option<String>,
+    pub moon_transit: Option<String>,
+    pub moon_transit_alt: Option<String>,
+    pub moonrise: Option<String>,
+    pub moonrise_az: Option<i64>,
+    pub moonset: Option<String>,
+    pub moonset_az: Option<i64>,
+    pub sun_transit: Option<String>,
+    pub sun_transit_alt: Option<String>,
+    pub sunrise: Option<String>,
+    pub sunrise_az: Option<i64>,
+    pub sunset: Option<String>,
+    pub sunset_az: Option<i64>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct TideForecastNow {
+    pub at: Option<String>,
+    pub height_cm: Option<i64>,
+    pub lunar_date: Option<String>,
+    pub station_id: Option<String>,
+    pub tide: Option<String>,
+    pub tide_range: Option<String>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct TideForecastSite {
+    pub county_code: Option<String>,
     pub lat: Option<f64>,
     pub lon: Option<f64>,
     pub name: Option<String>,
-    pub outdoor: Option<bool>,
-    pub shelter_id: Option<String>,
-    pub town: Option<String>,
+    pub station_id: Option<String>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct ShelterReport {
-    pub capacity: Option<i64>,
-    pub closed_at: Option<String>,
+pub struct TownForecastNow {
+    pub apparent_c: Option<i64>,
+    pub beaufort: Option<i64>,
+    pub comfort: Option<String>,
+    pub ends_at: Option<String>,
+    pub geocode: Option<String>,
+    pub humidity_pct: Option<i64>,
+    pub rain_chance_pct: Option<i64>,
+    pub starts_at: Option<String>,
+    pub temp_c: Option<i64>,
+    pub weather: Option<String>,
+    pub weather_code: Option<i64>,
+    pub wind_dir: Option<String>,
+    pub wind_ms: Option<i64>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct TownForecastSite {
     pub county_code: Option<String>,
-    pub first_seen_at: Option<String>,
-    pub last_seen_at: Option<String>,
-    pub name: Option<String>,
-    pub opened_at: Option<String>,
-    pub project: Option<String>,
-    pub refugees: Option<i64>,
-    pub refugees_total: Option<i64>,
-    pub reported_at: Option<String>,
-    pub shelter_id: Option<String>,
-    pub town: Option<String>,
-}
-
-#[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct TyphoonTrack {
-    pub forecast_hour: Option<i64>,
-    pub issued_at: Option<String>,
-    pub kind: Option<String>,
+    pub geocode: Option<String>,
     pub lat: Option<f64>,
     pub lon: Option<f64>,
-    pub max_gust_ms: Option<i64>,
-    pub max_wind_ms: Option<i64>,
-    pub moving_dir: Option<String>,
-    pub moving_speed_kmh: Option<i64>,
-    pub name_en: Option<String>,
-    pub name_zh: Option<String>,
-    pub note: Option<String>,
-    pub pressure_hpa: Option<i64>,
-    pub radius10_km: Option<i64>,
-    pub radius70_km: Option<i64>,
-    pub radius7_km: Option<i64>,
-    pub ty_no: Option<i64>,
-    pub typhoon_id: Option<String>,
-    pub valid_at: Option<String>,
+    pub name: Option<String>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct TyphoonWarning {
-    pub alert: Option<String>,
-    pub areas: Option<String>,
-    pub effective_at: Option<String>,
-    pub expires_at: Option<String>,
-    pub name_en: Option<String>,
-    pub name_zh: Option<String>,
-    pub sections: Option<String>,
-    pub ty_no: Option<i64>,
-    pub url: Option<String>,
-    pub warning_no: Option<i64>,
+pub struct TownForecastWeekNow {
+    pub beaufort: Option<i64>,
+    pub description: Option<String>,
+    pub ends_at: Option<String>,
+    pub geocode: Option<String>,
+    pub humidity_pct: Option<i64>,
+    pub max_apparent_c: Option<i64>,
+    pub max_temp_c: Option<i64>,
+    pub min_apparent_c: Option<i64>,
+    pub min_temp_c: Option<i64>,
+    pub rain_chance_pct: Option<i64>,
+    pub starts_at: Option<String>,
+    pub uv_level: Option<String>,
+    pub uvi: Option<i64>,
+    pub weather: Option<String>,
+    pub weather_code: Option<i64>,
+    pub wind_dir: Option<String>,
+    pub wind_ms: Option<i64>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct TownForecastWeekSite {
+    pub county_code: Option<String>,
+    pub geocode: Option<String>,
+    pub lat: Option<f64>,
+    pub lon: Option<f64>,
+    pub name: Option<String>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct UvObs {
+    pub observed_at: Option<String>,
+    pub site_id: Option<i64>,
+    pub uvi: Option<f64>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct UvObsSite {
+    pub agency: Option<String>,
+    pub county_code: Option<String>,
+    pub lat: Option<f64>,
+    pub lon: Option<f64>,
+    pub name: Option<String>,
+    pub site_id: Option<i64>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -281,17 +287,6 @@ pub struct WeatherObsSite {
 }
 
 #[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct WeatherWarning {
-    pub county_code: Option<String>,
-    pub ends_at: Option<String>,
-    pub first_seen_at: Option<String>,
-    pub last_seen_at: Option<String>,
-    pub phenomena: Option<String>,
-    pub significance: Option<String>,
-    pub starts_at: Option<String>,
-}
-
-#[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct WindLayer {
     pub east: Option<f64>,
     pub height: Option<i64>,
@@ -303,38 +298,13 @@ pub struct WindLayer {
     pub width: Option<i64>,
 }
 
-#[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct WorkClosure {
-    pub announced_at: Option<String>,
-    pub county_code: Option<String>,
-    pub day: Option<String>,
-    pub first_seen_at: Option<String>,
-    pub last_seen_at: Option<String>,
-    pub level: Option<i64>,
-    pub status: Option<String>,
-}
+pub const UV_OBS_ID: &str = "uv_obs";
 
-pub const TYPHOON_TRACK_ID: &str = "typhoon_track";
+pub type UvObsLatestResponse = super::common::LatestResponse<super::weather::UvObs>;
 
-pub type TyphoonTrackLatestResponse = super::common::LatestResponse<super::weather::TyphoonTrack>;
+pub type UvObsHistoryResponse = super::common::HistoryResponse<super::weather::UvObs>;
 
-pub type TyphoonTrackHistoryResponse = super::common::HistoryResponse<super::weather::TyphoonTrack>;
-
-pub const TYPHOON_WARNING_ID: &str = "typhoon_warning";
-
-pub type TyphoonWarningLatestResponse =
-    super::common::LatestResponse<super::weather::TyphoonWarning>;
-
-pub type TyphoonWarningHistoryResponse =
-    super::common::HistoryResponse<super::weather::TyphoonWarning>;
-
-pub const WEATHER_WARNING_ID: &str = "weather_warning";
-
-pub type WeatherWarningLatestResponse =
-    super::common::LatestResponse<super::weather::WeatherWarning>;
-
-pub type WeatherWarningHistoryResponse =
-    super::common::HistoryResponse<super::weather::WeatherWarning>;
+pub type UvObsSitesResponse = super::common::SitesResponse<super::weather::UvObsSite>;
 
 pub const RAIN_OBS_ID: &str = "rain_obs";
 
@@ -359,58 +329,6 @@ pub type CountyForecastLatestResponse =
 
 pub type CountyForecastHistoryResponse =
     super::common::HistoryResponse<super::weather::CountyForecast>;
-
-pub const EARTHQUAKE_ID: &str = "earthquake";
-
-pub type EarthquakeLatestResponse = super::common::LatestResponse<super::weather::Earthquake>;
-
-pub type EarthquakeHistoryResponse = super::common::HistoryResponse<super::weather::Earthquake>;
-
-pub const EARTHQUAKE_LOCAL_ID: &str = "earthquake_local";
-
-pub type EarthquakeLocalLatestResponse =
-    super::common::LatestResponse<super::weather::EarthquakeLocal>;
-
-pub type EarthquakeLocalHistoryResponse =
-    super::common::HistoryResponse<super::weather::EarthquakeLocal>;
-
-pub const DISASTER_ALERT_ID: &str = "disaster_alert";
-
-pub type DisasterAlertLatestResponse = super::common::LatestResponse<super::weather::DisasterAlert>;
-
-pub type DisasterAlertHistoryResponse =
-    super::common::HistoryResponse<super::weather::DisasterAlert>;
-
-pub const DEBRIS_ALERT_ID: &str = "debris_alert";
-
-pub type DebrisAlertLatestResponse = super::common::LatestResponse<super::weather::DebrisAlert>;
-
-pub type DebrisAlertHistoryResponse = super::common::HistoryResponse<super::weather::DebrisAlert>;
-
-pub const FLOOD_SENSOR_ID: &str = "flood_sensor";
-
-pub type FloodSensorLatestResponse = super::common::LatestResponse<super::weather::FloodSensor>;
-
-pub type FloodSensorHistoryResponse = super::common::HistoryResponse<super::weather::FloodSensor>;
-
-pub type FloodSensorSitesResponse = super::common::SitesResponse<super::weather::FloodSensorSite>;
-
-pub const WORK_CLOSURE_ID: &str = "work_closure";
-
-pub type WorkClosureLatestResponse = super::common::LatestResponse<super::weather::WorkClosure>;
-
-pub type WorkClosureHistoryResponse = super::common::HistoryResponse<super::weather::WorkClosure>;
-
-pub const SHELTER_ID: &str = "shelter";
-
-pub type ShelterLatestResponse = super::common::LatestResponse<super::weather::Shelter>;
-
-pub const SHELTER_REPORT_ID: &str = "shelter_report";
-
-pub type ShelterReportLatestResponse = super::common::LatestResponse<super::weather::ShelterReport>;
-
-pub type ShelterReportHistoryResponse =
-    super::common::HistoryResponse<super::weather::ShelterReport>;
 
 pub const RADAR_IMAGE_ID: &str = "radar_image";
 
@@ -444,8 +362,54 @@ pub type WindLayerLatestResponse = super::common::LatestResponse<super::weather:
 
 pub type WindLayerHistoryResponse = super::common::HistoryResponse<super::weather::WindLayer>;
 
-pub const FIRE_INCIDENT_ID: &str = "fire_incident";
+pub const TOWN_FORECAST_ID: &str = "town_forecast";
 
-pub type FireIncidentLatestResponse = super::common::LatestResponse<super::weather::FireIncident>;
+pub type TownForecastLatestResponse =
+    super::common::LatestResponse<super::weather::TownForecastNow>;
 
-pub type FireIncidentHistoryResponse = super::common::HistoryResponse<super::weather::FireIncident>;
+pub type TownForecastSitesResponse = super::common::SitesResponse<super::weather::TownForecastSite>;
+
+pub const TOWN_FORECAST_WEEK_ID: &str = "town_forecast_week";
+
+pub type TownForecastWeekLatestResponse =
+    super::common::LatestResponse<super::weather::TownForecastWeekNow>;
+
+pub type TownForecastWeekSitesResponse =
+    super::common::SitesResponse<super::weather::TownForecastWeekSite>;
+
+pub const TIDE_FORECAST_ID: &str = "tide_forecast";
+
+pub type TideForecastLatestResponse =
+    super::common::LatestResponse<super::weather::TideForecastNow>;
+
+pub type TideForecastSitesResponse = super::common::SitesResponse<super::weather::TideForecastSite>;
+
+pub const SUN_MOON_ID: &str = "sun_moon";
+
+pub type SunMoonLatestResponse = super::common::LatestResponse<super::weather::SunMoon>;
+
+pub type SunMoonHistoryResponse = super::common::HistoryResponse<super::weather::SunMoon>;
+
+pub const HEALTH_WEATHER_ID: &str = "health_weather";
+
+pub type HealthWeatherLatestResponse =
+    super::common::LatestResponse<super::weather::HealthWeatherNow>;
+
+pub type HealthWeatherSitesResponse =
+    super::common::SitesResponse<super::weather::HealthWeatherSite>;
+
+pub const CLIMATE_ID: &str = "climate";
+
+pub type ClimateLatestResponse = super::common::LatestResponse<super::weather::Climate>;
+
+pub type ClimateHistoryResponse = super::common::HistoryResponse<super::weather::Climate>;
+
+pub type ClimateSitesResponse = super::common::SitesResponse<super::weather::ClimateSite>;
+
+pub const MARINE_OBS_ID: &str = "marine_obs";
+
+pub type MarineObsLatestResponse = super::common::LatestResponse<super::weather::MarineObs>;
+
+pub type MarineObsHistoryResponse = super::common::HistoryResponse<super::weather::MarineObs>;
+
+pub type MarineObsSitesResponse = super::common::SitesResponse<super::weather::MarineObsSite>;

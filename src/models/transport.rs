@@ -34,40 +34,24 @@ pub struct BikeAvailabilitySite {
 }
 
 #[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct EvLive {
-    pub broken: Option<i64>,
+pub struct BusStop {
     pub county_code: Option<String>,
-    pub free: Option<i64>,
-    pub in_use: Option<i64>,
-    pub observed_at: Option<String>,
-}
-
-#[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct EvLiveNow {
-    pub broken: Option<i64>,
-    pub fetched_at: Option<String>,
-    pub free: Option<i64>,
-    pub in_use: Option<i64>,
-    pub station_id: Option<String>,
-    pub updated_at: Option<String>,
-}
-
-#[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct EvLiveSite {
-    pub ac_connectors: Option<i64>,
-    pub charging_points: Option<i64>,
-    pub charging_rate: Option<String>,
-    pub connector_types: Option<String>,
-    pub county_code: Option<String>,
-    pub dc_connectors: Option<i64>,
     pub lat: Option<f64>,
-    pub lon: Option<f64>,
+    pub lng: Option<f64>,
     pub name: Option<String>,
-    pub operation_type: Option<i64>,
-    pub parking_rate: Option<String>,
-    pub service_time: Option<String>,
-    pub spaces: Option<i64>,
     pub station_id: Option<String>,
+    pub stop_uid: Option<String>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct CarPark {
+    pub address: Option<String>,
+    pub car_park_id: Option<String>,
+    pub county_code: Option<String>,
+    pub lat: Option<f64>,
+    pub lng: Option<f64>,
+    pub name: Option<String>,
+    pub total_spaces: Option<i64>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -119,32 +103,6 @@ pub struct FreewayTrafficSite {
     pub section_id: Option<String>,
     pub speed_limit: Option<i64>,
     pub start_name: Option<String>,
-}
-
-#[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct FuelPrice {
-    pub effective_at: Option<String>,
-    pub price: Option<f64>,
-    pub product: Option<String>,
-    pub unit: Option<String>,
-}
-
-#[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct FuelStation {
-    pub address: Option<String>,
-    pub county_code: Option<String>,
-    pub freeway: Option<bool>,
-    pub has_98: Option<bool>,
-    pub has_diesel: Option<bool>,
-    pub kind: Option<String>,
-    pub lat: Option<f64>,
-    pub lon: Option<f64>,
-    pub name: Option<String>,
-    pub open_hours: Option<String>,
-    pub operating: Option<bool>,
-    pub self_service: Option<bool>,
-    pub station_id: Option<String>,
-    pub town: Option<String>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -216,6 +174,24 @@ pub struct TrafficAccident {
     pub weather: Option<String>,
 }
 
+#[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct TrafficEnforcement {
+    pub cases: Option<i64>,
+    pub county_code: Option<String>,
+    pub item: Option<String>,
+    pub month: Option<String>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct VehicleCounty {
+    pub area: Option<String>,
+    pub buses_trucks: Option<i64>,
+    pub cars: Option<i64>,
+    pub motorcycles: Option<i64>,
+    pub passenger_cars: Option<i64>,
+    pub year: Option<i64>,
+}
+
 pub const FREEWAY_TRAFFIC_ID: &str = "freeway_traffic";
 
 pub type FreewayTrafficLatestResponse =
@@ -226,16 +202,6 @@ pub type FreewayTrafficHistoryResponse =
 
 pub type FreewayTrafficSitesResponse =
     super::common::SitesResponse<super::transport::FreewayTrafficSite>;
-
-pub const FUEL_PRICE_ID: &str = "fuel_price";
-
-pub type FuelPriceLatestResponse = super::common::LatestResponse<super::transport::FuelPrice>;
-
-pub type FuelPriceHistoryResponse = super::common::HistoryResponse<super::transport::FuelPrice>;
-
-pub const FUEL_STATION_ID: &str = "fuel_station";
-
-pub type FuelStationLatestResponse = super::common::LatestResponse<super::transport::FuelStation>;
 
 pub const RAIL_ALERT_ID: &str = "rail_alert";
 
@@ -262,14 +228,6 @@ pub type BikeAvailabilityHistoryResponse =
 pub type BikeAvailabilitySitesResponse =
     super::common::SitesResponse<super::transport::BikeAvailabilitySite>;
 
-pub const EV_LIVE_ID: &str = "ev_live";
-
-pub type EvLiveLatestResponse = super::common::LatestResponse<super::transport::EvLiveNow>;
-
-pub type EvLiveHistoryResponse = super::common::HistoryResponse<super::transport::EvLive>;
-
-pub type EvLiveSitesResponse = super::common::SitesResponse<super::transport::EvLiveSite>;
-
 pub const FLIGHT_ID: &str = "flight";
 
 pub type FlightLatestResponse = super::common::LatestResponse<super::transport::Flight>;
@@ -285,3 +243,24 @@ pub type TrafficAccidentLatestResponse =
 
 pub type TrafficAccidentHistoryResponse =
     super::common::HistoryResponse<super::transport::TrafficAccident>;
+
+pub const CAR_PARK_ID: &str = "car_park";
+
+pub type CarParkLatestResponse = super::common::LatestResponse<super::transport::CarPark>;
+
+pub const BUS_STOP_ID: &str = "bus_stop";
+
+pub type BusStopLatestResponse = super::common::LatestResponse<super::transport::BusStop>;
+
+pub const VEHICLE_COUNTY_ID: &str = "vehicle_county";
+
+pub type VehicleCountyLatestResponse =
+    super::common::LatestResponse<super::transport::VehicleCounty>;
+
+pub const TRAFFIC_ENFORCEMENT_ID: &str = "traffic_enforcement";
+
+pub type TrafficEnforcementLatestResponse =
+    super::common::LatestResponse<super::transport::TrafficEnforcement>;
+
+pub type TrafficEnforcementHistoryResponse =
+    super::common::HistoryResponse<super::transport::TrafficEnforcement>;

@@ -442,6 +442,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "discordrs"
+version = "3.2.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7d091ba8d573cfdad8904f7c10a0646b22b3fc2597e766ba931b7cb20425197e"
+dependencies = [
+ "bytes",
+ "reqwest 0.12.28",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "url",
+]
+
+[[package]]
 name = "displaydoc"
 version = "0.2.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2521,6 +2536,7 @@ version = "0.1.0"
 dependencies = [
  "base64 0.23.1",
  "colored",
+ "discordrs",
  "figlet-rs",
  "plotters",
  "png 0.18.1",

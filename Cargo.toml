@@ -18,3 +18,4 @@ figlet-rs = "1"
 colored = "3.1.1"
 terminal_size = "0.4.4"
 base64 = "0.23.1"
+discordrs = { version = "3.2.1", default-features = false }

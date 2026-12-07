@@ -13,7 +13,8 @@ pub(super) fn url(
 ) -> Result<Url, Error> {
     let station_only = crate::models::stations::DATASETS
         .iter()
-        .any(|(id, _, _)| *id == dataset);
+        .any(|(id, _, _)| *id == dataset)
+        && !crate::models::DATASETS.iter().any(|(id, _, _)| *id == dataset);
     if station_only && endpoint != super::datasets::Endpoint::Sites {
         return Err("此資料集目前僅提供測站清單查詢".into());
     }
@@ -308,7 +309,8 @@ mod tests {
         use crate::http::datasets::{Endpoint, Query};
         for (id, county, _) in crate::models::stations::DATASETS {
             assert!(url(id, Endpoint::Sites, &Query::default()).is_ok());
-            assert!(url(id, Endpoint::Latest, &Query::default()).is_err());
+            let also_latest = crate::models::DATASETS.iter().any(|(d, _, _)| d == id);
+            assert_eq!(url(id, Endpoint::Latest, &Query::default()).is_ok(), also_latest, "{id}");
             assert_eq!(
                 url(
                     id,
@@ -337,7 +339,10 @@ mod tests {
             .iter()
             .filter(|(_, _, sites)| *sites)
             .count()
-            + crate::models::stations::DATASETS.len();
+            + crate::models::stations::DATASETS
+                .iter()
+                .filter(|(id, _, _)| !crate::models::DATASETS.iter().any(|(d, _, _)| d == id))
+                .count();
         assert_eq!(total, 20);
     }
 
@@ -345,19 +350,24 @@ mod tests {
     fn only_user_facing_category_commands_are_registered() {
         let commands = crate::commands::all();
         assert!(!commands.iter().any(|c| c.name == "api"));
-        for name in ["weather", "environment", "living", "transport", "society"] {
+        let topics = [
+            "weather", "disaster", "environment", "energy", "living", "medical", "transport",
+            "business", "labor", "agriculture", "land", "facility", "population", "society",
+            "election", "tourism",
+        ];
+        for name in topics {
             assert!(
                 commands
                     .iter()
-                    .any(|c| c.name == name && !c.subcommands.is_empty())
+                    .any(|c| c.name == name && !c.subcommands.is_empty()),
+                "{name}"
             );
+            let count = commands.iter().find(|c| c.name == name).unwrap().subcommands.len();
+            assert!(count <= 25, "{name} has {count} subcommands; Discord allows 25");
         }
         let category_datasets: usize = commands
             .iter()
-            .filter(|c| {
-                ["weather", "environment", "living", "transport", "society"]
-                    .contains(&c.name.as_ref())
-            })
+            .filter(|c| topics.contains(&c.name.as_ref()))
             .map(|c| c.subcommands.len())
             .sum();
         assert_eq!(category_datasets, crate::models::DATASETS.len() + 1);

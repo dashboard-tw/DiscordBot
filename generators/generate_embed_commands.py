@@ -1,17 +1,18 @@
 import json
-from common import ROOT, arguments, read_json, write_rust
+from common import ROOT, arguments, field_entry, read_json, write_rust
 
 args = arguments('Generate user-facing Discord commands and Embed field metadata.')
 root = ROOT
 catalog = read_json(args.catalog)['data']
 outputs = {}
 single_page = {'radar_image', 'satellite_image', 'radar_layer', 'cloud_layer', 'wind_layer', 'power_load'}
-aliases = {'weather_obs':'observation','county_forecast':'forecast','rain_obs':'rain','aqi_obs':'air_quality','uv_obs':'uv','reservoir_obs':'reservoir','bike_availability':'bike','tra_live':'train','ev_live':'charging'}
+aliases = {'weather_obs':'observation','county_forecast':'forecast','rain_obs':'rain','aqi_obs':'air_quality','uv_obs':'uv','reservoir_obs':'reservoir','bike_availability':'bike','tra_live':'train','ev_live':'charging','election':'results'}
 def literal(value):
     return json.dumps(value, ensure_ascii=False)
 
-metadata = ['pub struct Presentation { pub title: &\'static str, pub fields: &\'static [(&\'static str, &\'static str, &\'static str)], pub site_fields: &\'static [(&\'static str, &\'static str, &\'static str)] }',
-            'pub fn presentation(dataset: &str) -> Presentation { if let Some((title, fields)) = crate::models::stations::metadata(dataset) { return Presentation { title, fields: &[], site_fields: fields }; } match dataset {']
+metadata = ['use crate::visual::format::{Field, Kind};',
+            "pub struct Presentation { pub title: &'static str, pub topic: &'static str, pub source_url: &'static str, pub county: bool, pub fields: &'static [Field], pub site_fields: &'static [Field] }",
+            'pub fn presentation(dataset: &str) -> Presentation { match dataset {']
 for topic in catalog['topics']:
     datasets = [d for d in catalog['datasets'] if d['topic'] == topic['id']]
     group = topic['id']
@@ -37,8 +38,8 @@ for topic in catalog['topics']:
         page = 'None' if identifier in single_page else 'page'
         text += f'send_dataset(ctx, "{identifier}", {endpoint}, {"county" if dataset["has_county"] else "None"}, {"site" if dataset["has_sites"] else "None"}, {page}).await\n}}\n'
         def fields(key):
-            return '&[' + ','.join('('+','.join(literal(f.get(k,'')) for k in ['name','description','unit'])+')' for f in dataset.get(key,[])) + ']'
-        metadata.append(f'{literal(identifier)} => Presentation {{ title: {literal(dataset["name"])}, fields: {fields("latest_fields")}, site_fields: {fields("site_fields")} }},')
+            return '&[' + ','.join(field_entry(f['name'], f.get('description', ''), f.get('unit', ''), f.get('type', 'string')) for f in dataset.get(key, [])) + ']'
+        metadata.append(f'{literal(identifier)} => Presentation {{ title: {literal(dataset["name"])}, topic: {literal(group)}, source_url: {literal(dataset.get("source_url") or "")}, county: {str(dataset["has_county"]).lower()}, fields: {fields("latest_fields")}, site_fields: {fields("site_fields")} }},')
     text += 'pub fn command() -> poise::Command<crate::bot::Data, Error> {\n'
     text += f'let mut command = {group}();\ncommand.description = Some({literal(topic["name"]+"資訊查詢")}.into());\n'
     text += 'for subcommand in &mut command.subcommands { subcommand.description = Some(match subcommand.name.as_ref() {\n'
@@ -48,7 +49,7 @@ for topic in catalog['topics']:
         text += '"stations" => "查詢氣候、健康氣象、海況、潮汐與鄉鎮預報的測站清單",\n'
     text += '_ => "資訊查詢",\n}.into()); }\ncommand\n}\n'
     outputs[root / f'src/commands/{group}.rs'] = text
-metadata.append('_ => Presentation { title: "即時資訊", fields: &[], site_fields: &[] }, } }')
+metadata.append('_ => match crate::models::stations::metadata(dataset) { Some((title, fields)) => Presentation { title, topic: "weather", source_url: "", county: crate::models::stations::DATASETS.iter().any(|(id, county, _)| *id == dataset && *county), fields: &[], site_fields: fields }, None => Presentation { title: "即時資訊", topic: "", source_url: "", county: false, fields: &[], site_fields: &[] } }, } }')
 outputs[root / 'src/commands/presentation.rs'] = '\n'.join(metadata)+'\n'
 write_rust(outputs)
 print(f'Generated commands for {len(catalog["datasets"])} datasets and Embed field metadata.')

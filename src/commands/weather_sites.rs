@@ -47,13 +47,15 @@ pub async fn stations(
 mod tests {
     use super::*;
     use crate::{
-        commands::datasets::build_embed, http::datasets::DatasetResponse, models::stations,
+        commands::datasets::{Extras, State, build_view},
+        http::datasets::DatasetResponse,
+        models::stations,
     };
     use serde_json::json;
     use std::time::Duration;
 
     #[test]
-    fn station_choices_have_labels_fields_and_paginated_embeds() {
+    fn station_choices_have_labels_fields_and_paginated_cards() {
         let choices = [
             StationDataset::Climate,
             StationDataset::HealthWeather,
@@ -65,23 +67,24 @@ mod tests {
         assert_eq!(choices.len(), stations::DATASETS.len());
         for choice in choices {
             let id = choice.id();
-            let (title, fields) = stations::metadata(id).unwrap();
+            let (_, fields) = stations::metadata(id).unwrap();
             assert!(!fields.is_empty());
+            let title = crate::commands::presentation::presentation(id).title;
+            let fields = crate::commands::presentation::presentation(id).site_fields;
             let row: serde_json::Map<String, serde_json::Value> = fields
                 .iter()
-                .map(|(key, _, _)| ((*key).into(), json!("測試資料")))
+                .map(|field| (field.key.into(), json!("測試資料")))
                 .collect();
             let response = DatasetResponse {
                 body: json!({"data": [row.clone(), row.clone(), row.clone(), row]}),
                 cached: true,
                 age: Duration::from_secs(10),
             };
-            let embed =
-                serde_json::to_value(build_embed(id, Endpoint::Sites, &response, 2).unwrap())
-                    .unwrap();
-            assert_eq!(embed["title"], format!("{title}｜測站清單"));
-            assert!(!embed["fields"].as_array().unwrap().is_empty());
-            assert!(build_embed(id, Endpoint::Sites, &response, 3).is_err());
+            let extras = Extras { chart: None, media: None, media_alt: String::new() };
+            let state = State::new(id, Endpoint::Sites, None, None, 2, 1);
+            let view = build_view(&state, &response, &extras).unwrap().to_string();
+            assert!(view.contains(&format!("{title}｜測站清單")), "{view}");
+            assert!(build_view(&State { page: 3, ..state }, &response, &extras).is_err());
         }
     }
 }
