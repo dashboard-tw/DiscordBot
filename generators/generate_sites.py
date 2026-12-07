@@ -6,7 +6,7 @@ from common import ROOT, arguments, field_entry, read_json, write_rust
 def generate(api):
     datasets = ['climate', 'health_weather', 'marine_obs', 'tide_forecast',
                 'town_forecast', 'town_forecast_week']
-    text = 'use crate::visual::format::{Field, Kind};\n'
+    text = 'use crate::schema::{Field, Kind};\n'
     text += '/// Additional station-only datasets: (identifier, county filter, station queries).\n'
     text += 'pub const DATASETS: &[(&str, bool, bool)] = &[\n'
     metadata = []
@@ -31,4 +31,4 @@ def generate(api):
 
 if __name__ == '__main__':
     args = arguments('Generate additional station-only dataset metadata.', openapi=True)
-    write_rust({ROOT / 'src/models/stations.rs': generate(read_json(args.openapi))})
+    write_rust({ROOT / 'crates/twdash-core/src/models/stations.rs': generate(read_json(args.openapi))})

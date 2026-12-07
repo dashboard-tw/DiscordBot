@@ -1,9 +1,20 @@
-[package]
-name = "twdash-bot"
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+# `cargo run` at the repository root starts the bot.
+default-members = ["crates/twdash-bot"]
+
+[workspace.package]
 version = "0.1.0"
 edition = "2024"
+rust-version = "1.88"
+license = "MIT"
+publish = false
 
-[dependencies]
+[workspace.dependencies]
+twdash-core = { path = "crates/twdash-core" }
+twdash-render = { path = "crates/twdash-render" }
+
 reqwest = { version = "0.13", features = ["json", "form"] }
 poise = "0.7.1"
 tokio = { version = "1", features = ["full"] }
@@ -14,8 +25,7 @@ tracing = "0.1.44"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 plotters = { version = "0.3", default-features = false, features = ["bitmap_backend", "bitmap_encoder", "line_series", "point_series", "histogram", "ab_glyph"] }
 png = "0.18"
-figlet-rs = "1"
 colored = "3.1.1"
 terminal_size = "0.4.4"
-base64 = "0.23.1"
+thiserror = "2"
 discordrs = { version = "3.2.1", default-features = false }

@@ -114,7 +114,7 @@ for dataset in catalog['datasets']:
         wrapper = pascal(suffix) + 'Response'
         groups[topic].append(f'pub type {alias} = super::common::{wrapper}<{reference(name)}>;\n')
 
-out = root / 'src/models'
+out = root / 'crates/twdash-core/src/models'
 outputs = {out / (module + '.rs'): '\n'.join(structs) for module, structs in groups.items()}
 outputs[out / 'mod.rs'] = '\n'.join(f'pub mod {module};' for module in sorted(groups)) + '\n'
 outputs[out / 'mod.rs'] += 'pub mod stations;\n'
@@ -125,5 +125,13 @@ pub const DATASETS: &[(&str, bool, bool)] = &[
     f'    ("{d["id"]}", {str(d["has_county"]).lower()}, {str(d["has_sites"]).lower()}),'
     for d in catalog['datasets']
 ) + '\n];\n'
+outputs[out / 'mod.rs'] += '''
+/// How often a dataset updates upstream, in seconds; `None` when the catalog gives no interval.
+pub fn update_seconds(dataset: &str) -> Option<u64> {
+    match dataset {
+''' + '\n'.join(
+    f'        "{d["id"]}" => Some({int(d["update_freq_seconds"])}),'
+    for d in catalog['datasets'] if (d.get('update_freq_seconds') or 0) > 0
+) + '\n        _ => None,\n    }\n}\n'
 write_rust(outputs)
 print(f'Generated {len(schemas)} models for {len(catalog["datasets"])} datasets in {len(groups)} modules.')

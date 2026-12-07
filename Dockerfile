@@ -3,23 +3,11 @@ FROM rust:bookworm AS builder
 
 WORKDIR /app
 
-# 複製相依性設定檔
+# 複製 workspace 設定與各 crate 原始碼（含 twdash-render 內嵌的字型與地圖）
 COPY Cargo.toml Cargo.lock ./
+COPY crates ./crates
 
-# 建立暫時性原始碼以快取已編譯的相依套件
-RUN mkdir -p src && \
-    echo "pub fn dummy() {}" > src/lib.rs && \
-    echo "fn main() {}" > src/main.rs && \
-    cargo build --release && \
-    rm -rf src
-
-# 複製實際原始碼
-COPY src ./src
-COPY assets ./assets
-
-# 更新時間戳記確保 Cargo 重新編譯專案本身
-RUN touch src/lib.rs src/main.rs && \
-    cargo build --release
+RUN cargo build --release --locked -p twdash-bot
 
 # --- Runtime Stage ---
 FROM debian:bookworm-slim AS runner
@@ -40,7 +28,7 @@ USER botuser
 
 # 複製編譯完成的執行檔
 COPY --from=builder /app/target/release/twdash-bot /app/twdash-bot
-COPY assets/fonts/OFL.txt /app/font-OFL.txt
+COPY crates/twdash-render/assets/fonts/OFL.txt /app/font-OFL.txt
 
 # 預設環境變數
 ENV RUST_LOG=info \

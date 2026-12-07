@@ -68,7 +68,7 @@ if __name__ == '__main__':
     parser.add_argument('--geojson', type=Path, default=ROOT / 'target/counties.geojson')
     args = parser.parse_args()
     counties = convert(read_json(args.geojson))
-    out = ROOT / 'assets/geo/counties.json'
+    out = ROOT / 'crates/twdash-render/assets/geo/counties.json'
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(counties, separators=(',', ':')), encoding='utf-8', newline='\n')
     points = sum(len(r) for rings in counties.values() for r in rings)
