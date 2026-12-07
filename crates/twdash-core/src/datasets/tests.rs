@@ -1,6 +1,6 @@
 use super::{
-    backoff::{BASE_BACKOFF, MAX_BACKOFF, backoff},
-    client::{DatasetClient, DatasetResponse},
+    backoff::{BASE_BACKOFF, MAX_BACKOFF, backoff, jitter},
+    client::{DatasetClient, DatasetResponse, MAX_ENTRIES},
     entry::Fetched,
     query::{Endpoint, Key, Query},
     ttl::{DEFAULT_TTL, MAX_TTL, MIN_TTL, SITES_TTL, cache_ttl},
@@ -141,7 +141,8 @@ async fn failures_back_off_and_serve_the_last_good_copy() {
         let entry = entry.lock().await;
         assert_eq!(entry.failures, round);
         let wait = entry.retry_at.unwrap() - Instant::now();
-        assert!(wait > backoff(round) - Duration::from_secs(1) && wait <= backoff(round));
+        let base = backoff(round);
+        assert!(wait > base.mul_f64(0.8) - Duration::from_secs(1) && wait <= base.mul_f64(1.2), "round {round}: {wait:?}");
     }
     // During the backoff nothing is fetched and the old copy is served.
     let waiting: DatasetResponse<Value> = client
@@ -164,6 +165,34 @@ fn backoff_doubles_up_to_a_limit() {
     assert_eq!(backoff(2), BASE_BACKOFF * 2);
     assert_eq!(backoff(4), BASE_BACKOFF * 8);
     assert_eq!(backoff(100), MAX_BACKOFF);
+}
+
+#[test]
+fn jitter_spreads_waits_within_a_fifth() {
+    let base = Duration::from_secs(100);
+    let waits: Vec<Duration> = (0..200).map(|i| jitter(base, i)).collect();
+    assert!(waits.iter().all(|w| (Duration::from_secs(80)..=Duration::from_secs(120)).contains(w)));
+    let first = waits[0];
+    assert!(waits.iter().any(|w| *w != first), "waits must not all be equal");
+}
+
+#[tokio::test]
+async fn a_full_cache_makes_room_instead_of_failing() {
+    let client = DatasetClient::default();
+    for i in 0..MAX_ENTRIES {
+        let _: DatasetResponse<Value> =
+            client.request_with(key(&i.to_string()), |_| async { body(json!({"data": []})) }).await.unwrap();
+    }
+    assert_eq!(client.entries.lock().await.len(), MAX_ENTRIES);
+    // Everything is still fresh, so the least recently answered queries give way.
+    let new: DatasetResponse<Value> =
+        client.request_with(key("new"), |_| async { body(json!({"data": [1]})) }).await.unwrap();
+    assert!(!new.cached);
+    let entries = client.entries.lock().await;
+    assert!(entries.len() <= MAX_ENTRIES);
+    assert!(entries.contains_key(&key("new")));
+    assert!(!entries.contains_key(&key("0")), "the oldest query is dropped first");
+    assert!(entries.contains_key(&key(&(MAX_ENTRIES - 1).to_string())), "recent queries stay");
 }
 
 #[test]

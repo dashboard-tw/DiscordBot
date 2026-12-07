@@ -10,7 +10,14 @@ use serde::de::DeserializeOwned;
 use tokio::sync::Mutex;
 
 use crate::{Error, models::common::{LatestResponse, SitesResponse}};
-use super::{backoff::backoff, entry::{Entry, Fetched}, query::{Endpoint, Key, Query}};
+use super::{
+    backoff::{backoff, jitter},
+    entry::{Entry, Fetched, decode},
+    query::{Endpoint, Key, Query},
+};
+
+/// Most distinct queries kept at once.
+pub(super) const MAX_ENTRIES: usize = 512;
 
 #[derive(Default)]
 pub struct DatasetClient {
@@ -67,29 +74,21 @@ impl DatasetClient {
         let ttl = key.ttl();
         let entry = {
             let mut entries = self.entries.lock().await;
-            if !entries.contains_key(&key) && entries.len() >= 512 {
-                entries.retain(|key, entry| {
-                    entry
-                        .try_lock()
-                        .map(|e| {
-                            Arc::strong_count(entry) > 1
-                                || (e.result.as_ref().is_some_and(Result::is_ok)
-                                    && e.completed.is_some_and(|t| t.elapsed() < key.ttl()))
-                                || e.retry_at.is_some_and(|t| t > Instant::now())
-                        })
-                        .unwrap_or(true)
-                });
-                if entries.len() >= 512 {
-                    return Err(Error::internal("Dataset query cache is full"));
-                }
+            if !entries.contains_key(&key) && entries.len() >= MAX_ENTRIES {
+                evict(&mut entries);
             }
-            entries.entry(key.clone()).or_default().clone()
+            if entries.contains_key(&key) || entries.len() < MAX_ENTRIES {
+                entries.entry(key.clone()).or_default().clone()
+            } else {
+                // Every cached query is in use right now: answer this one without keeping it.
+                Arc::default()
+            }
         };
         let mut entry = entry.lock().await;
         if let (Some(completed), Some(Ok(body))) = (entry.completed, &entry.result) {
             if completed.elapsed() < ttl {
                 return Ok(DatasetResponse {
-                    body: serde_json::from_value((**body).clone())?,
+                    body: decode(body)?,
                     cached: true,
                     stale: false,
                     age: completed.elapsed(),
@@ -129,7 +128,7 @@ impl DatasetClient {
                 entry.failures = 0;
                 entry.retry_at = None;
                 Ok(DatasetResponse {
-                    body: serde_json::from_value((*body).clone())?,
+                    body: decode(&body)?,
                     cached: false,
                     stale: false,
                     age: Duration::ZERO,
@@ -137,7 +136,7 @@ impl DatasetClient {
             }
             Err(error) => {
                 entry.failures += 1;
-                entry.retry_at = Some(now + backoff(entry.failures));
+                entry.retry_at = Some(now + jitter(backoff(entry.failures), (&key, entry.failures)));
                 tracing::warn!(dataset = %key.dataset, failures = entry.failures, "dataset fetch failed: {error}");
                 entry.stale().unwrap_or(Err(error))
             }
@@ -156,5 +155,25 @@ impl DatasetClient {
             return Err(Error::upstream("Invalid dataset response format"));
         }
         Ok(Fetched::Body(body, response.etag))
+    }
+}
+
+/// Makes room for a new query: drops expired entries, then the least recently answered ones.
+/// Entries a request is using right now are never dropped.
+fn evict(entries: &mut HashMap<Key, Arc<Mutex<Entry>>>) {
+    let idle = |entry: &Arc<Mutex<Entry>>| Arc::strong_count(entry) == 1;
+    entries.retain(|key, entry| !idle(entry) || entry.try_lock().map_or(true, |e| e.is_live(key.ttl())));
+    if entries.len() < MAX_ENTRIES {
+        return;
+    }
+    let mut oldest: Vec<(Option<Instant>, Key)> = entries
+        .iter()
+        .filter(|(_, entry)| idle(entry))
+        .filter_map(|(key, entry)| entry.try_lock().ok().map(|e| (e.completed, key.clone())))
+        .collect();
+    oldest.sort_by_key(|(completed, _)| *completed);
+    // An eighth at a time, so a full cache is not swept on every new query.
+    for (_, key) in oldest.into_iter().take(MAX_ENTRIES / 8) {
+        entries.remove(&key);
     }
 }

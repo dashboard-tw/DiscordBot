@@ -25,16 +25,27 @@ pub(super) struct Entry {
 }
 
 impl Entry {
+    /// Still worth keeping: a good answer within its lifetime, or a failure still backing off.
+    pub(super) fn is_live(&self, ttl: Duration) -> bool {
+        (self.result.as_ref().is_some_and(Result::is_ok) && self.completed.is_some_and(|t| t.elapsed() < ttl))
+            || self.retry_at.is_some_and(|t| t > Instant::now())
+    }
+
     /// The last good body, served while upstream is failing.
     pub(super) fn stale<T: DeserializeOwned>(&self) -> Option<Result<DatasetResponse<T>, Error>> {
         let body = self.body.as_ref()?;
-        Some(serde_json::from_value((**body).clone()).map_err(Into::into).map(|body| DatasetResponse {
+        Some(decode(body).map(|body| DatasetResponse {
             body,
             cached: true,
             stale: true,
             age: self.fetched.map_or(Duration::ZERO, |t| t.elapsed()),
         }))
     }
+}
+
+/// Reads a cached body as `T` without copying it first.
+pub(super) fn decode<T: DeserializeOwned>(body: &serde_json::Value) -> Result<T, Error> {
+    Ok(T::deserialize(body)?)
 }
 
 /// What a fetch returned: a new body, or confirmation that the cached one is current.
