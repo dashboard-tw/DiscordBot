@@ -15,7 +15,7 @@ env:
 
 jobs:
   check:
-    name: Build and test
+    name: Lint and test
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -27,13 +27,21 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y pkg-config libfontconfig1-dev
-          
+
       - name: Install Rust
         uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
           toolchain: stable
-      - name: Build
-        run: cargo build --locked --workspace --all-targets
+          components: clippy, rustfmt
+
+      - name: Cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      - name: Format
+        run: cargo fmt --all --check
+
+      - name: Clippy
+        run: cargo clippy --locked --workspace --all-targets -- -D warnings
 
       - name: Test
         run: cargo test --locked --workspace --all-targets
@@ -52,11 +60,19 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y pkg-config libfontconfig1-dev
 
-      # Keep in step with `rust-version` in Cargo.toml.
-      - name: Install Rust 1.88
-        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+      # The version comes from `rust-version` in Cargo.toml, so the two cannot drift apart.
+      - name: Install the declared minimum Rust
+        id: msrv
+        run: |
+          version=$(sed -n 's/^rust-version = "\(.*\)"$/\1/p' Cargo.toml)
+          test -n "$version" || { echo "rust-version not found in Cargo.toml"; exit 1; }
+          rustup toolchain install "$version" --profile minimal
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          toolchain: '1.88'
+          key: msrv-${{ steps.msrv.outputs.version }}
 
       - name: Check
-        run: cargo check --locked --workspace --all-targets
+        run: cargo +${{ steps.msrv.outputs.version }} check --locked --workspace --all-targets
