@@ -3,7 +3,7 @@
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 
-use super::spec::{ChartData, ChartKind, ChartOptions, ChartSpec};
+use super::spec::{ChartData, ChartKind, ChartOptions, ChartSpec, Point};
 use crate::format::{self, Field, Kind, county_name, plain_value, row_title};
 use crate::levels::{self, SERIES};
 
@@ -132,7 +132,7 @@ pub fn plan(
             entry.1 += 1;
         }
     }
-    let mut series: BTreeMap<String, Vec<(f64, String, f64)>> = BTreeMap::new();
+    let mut series: BTreeMap<String, Vec<Point>> = BTreeMap::new();
     if let Some(time) = time {
         for (row, value) in &valued {
             let Some(x) = row.get(time.key).and_then(time_position) else {
@@ -186,13 +186,12 @@ pub fn plan(
             continue;
         };
         // A bare station number means nothing on its own; name the field it came from.
-        if label.chars().all(|c| c.is_ascii_digit()) {
-            if let Some(field) = keys
+        if label.chars().all(|c| c.is_ascii_digit())
+            && let Some(field) = keys
                 .first()
                 .and_then(|k| fields.iter().find(|f| f.key == *k))
-            {
-                label = format!("{} {label}", field.label);
-            }
+        {
+            label = format!("{} {label}", field.label);
         }
         match bars.iter_mut().find(|(l, _, _)| *l == label) {
             Some(bar) => {

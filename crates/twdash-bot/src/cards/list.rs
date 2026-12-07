@@ -146,8 +146,8 @@ pub(super) fn card(
 
     // Navigation, station list toggle and source link.
     let mut nav = ActionRowBuilder::new();
-    if pages > 1 {
-        if let (Some(prev), Some(page), Some(next)) = (
+    if pages > 1
+        && let (Some(prev), Some(page), Some(next)) = (
             button(
                 &state.with(|s| s.page = state.page.saturating_sub(1).max(1)),
                 "g",
@@ -169,9 +169,9 @@ pub(super) fn card(
                 ButtonStyle::SECONDARY,
                 state.page as usize >= pages,
             ),
-        ) {
-            nav = nav.add_button(prev).add_button(page).add_button(next);
-        }
+        )
+    {
+        nav = nav.add_button(prev).add_button(page).add_button(next);
     }
     if !info.site_fields.is_empty() && !info.fields.is_empty() {
         let sites = matches!(state.endpoint, Endpoint::Sites);
@@ -207,39 +207,39 @@ pub(super) fn card(
     nav = nav.add_button(LinkButtonBuilder::new(source).label("資料來源"));
     message = message.add_action_row(nav);
 
-    if info.county {
-        if let Some(id) = state.id("c") {
-            let mut select = SelectMenuBuilder::string(id)
-                .placeholder("選擇縣市")
-                .add_option(
-                    SelectOption::new("全部縣市", "all").default_selected(state.county.is_none()),
-                );
-            for (name, code) in COUNTIES {
+    if info.county
+        && let Some(id) = state.id("c")
+    {
+        let mut select = SelectMenuBuilder::string(id)
+            .placeholder("選擇縣市")
+            .add_option(
+                SelectOption::new("全部縣市", "all").default_selected(state.county.is_none()),
+            );
+        for (name, code) in COUNTIES {
+            select = select.add_option(
+                SelectOption::new(name, code)
+                    .default_selected(state.county.as_deref() == Some(code)),
+            );
+        }
+        message = message.add_action_row(select);
+    }
+    if let Some(chart) = extras.chart {
+        if chart.measures.len() > 1
+            && let Some(id) = state.id("m")
+        {
+            let mut select = SelectMenuBuilder::string(id).placeholder("圖表數值");
+            for (i, field) in chart.measures.iter().enumerate() {
+                let label = if field.unit.is_empty() {
+                    field.label.to_owned()
+                } else {
+                    format!("{}（{}）", field.label, field.unit)
+                };
                 select = select.add_option(
-                    SelectOption::new(name, code)
-                        .default_selected(state.county.as_deref() == Some(code)),
+                    SelectOption::new(&clean(&label, 90), &i.to_string())
+                        .default_selected(field.key == chart.measure.key),
                 );
             }
             message = message.add_action_row(select);
-        }
-    }
-    if let Some(chart) = extras.chart {
-        if chart.measures.len() > 1 {
-            if let Some(id) = state.id("m") {
-                let mut select = SelectMenuBuilder::string(id).placeholder("圖表數值");
-                for (i, field) in chart.measures.iter().enumerate() {
-                    let label = if field.unit.is_empty() {
-                        field.label.to_owned()
-                    } else {
-                        format!("{}（{}）", field.label, field.unit)
-                    };
-                    select = select.add_option(
-                        SelectOption::new(&clean(&label, 90), &i.to_string())
-                            .default_selected(field.key == chart.measure.key),
-                    );
-                }
-                message = message.add_action_row(select);
-            }
         }
         if chart.kinds.len() > 1 {
             let mut row = ActionRowBuilder::new();

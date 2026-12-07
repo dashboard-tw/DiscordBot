@@ -7,7 +7,7 @@ use crate::logger;
 
 static CONFIG: OnceLock<Result<Config, String>> = OnceLock::new();
 
-pub const BASE_URL: &'static str = "https://dashboard.tw/api/v1";
+pub const BASE_URL: &str = "https://dashboard.tw/api/v1";
 
 #[derive(Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -54,10 +54,7 @@ pub struct BasicFeatureConfig {
 
 impl ClientConfig {
     pub fn new(id: String, secret: String) -> Self {
-        Self {
-            id: id,
-            secret: secret,
-        }
+        Self { id, secret }
     }
 }
 

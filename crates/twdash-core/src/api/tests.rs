@@ -115,8 +115,16 @@ async fn decode_handles_errors_etag_quota_and_size_limit() {
         );
         let server = tokio::spawn(async move {
             let (mut socket, _) = listener.accept().await.unwrap();
-            let mut buffer = [0; 4096];
-            socket.read(&mut buffer).await.unwrap();
+            // Read the whole request head before answering.
+            let mut request = Vec::new();
+            let mut buffer = [0; 1024];
+            while !request.windows(4).any(|w| w == b"\r\n\r\n") {
+                let read = socket.read(&mut buffer).await.unwrap();
+                if read == 0 {
+                    break;
+                }
+                request.extend_from_slice(&buffer[..read]);
+            }
             socket.write_all(wire.as_bytes()).await.unwrap();
         });
         let response = HttpClient::get().client.get(url).send().await.unwrap();

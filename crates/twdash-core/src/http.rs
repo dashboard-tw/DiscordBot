@@ -27,3 +27,9 @@ impl HttpClient {
         HTTP.get_or_init(Self::new)
     }
 }
+
+impl Default for HttpClient {
+    fn default() -> Self {
+        Self::new()
+    }
+}

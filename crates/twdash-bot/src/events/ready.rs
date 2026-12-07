@@ -11,7 +11,7 @@ struct Notification<'a> {
 
 impl<'a> Notification<'a> {
     fn from_event(ready: &'a serenity::Ready) -> Self {
-        Self { ready: ready }
+        Self { ready }
     }
     fn payload(&self) -> WebhookPayload {
         let guild_count = self.ready.guilds.len();

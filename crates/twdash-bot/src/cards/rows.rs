@@ -33,7 +33,7 @@ pub(super) fn page_size(dataset: &str, endpoint: Endpoint, fields: &[Field]) -> 
     }
 }
 
-pub(super) fn fields_for<'a>(info: &'a Presentation, endpoint: Endpoint) -> &'a [Field] {
+pub(super) fn fields_for(info: &Presentation, endpoint: Endpoint) -> &[Field] {
     if matches!(endpoint, Endpoint::Sites) {
         info.site_fields
     } else {

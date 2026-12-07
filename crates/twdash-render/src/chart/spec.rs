@@ -46,6 +46,12 @@ pub struct ChartOptions {
     pub kind: ChartKind,
 }
 
+/// One point of a line series: its x position, its axis label and its value.
+pub type Point = (f64, String, f64);
+
+/// A named line series.
+pub type Series = (String, Vec<Point>);
+
 #[derive(Clone, Debug)]
 pub enum ChartData {
     /// County code and value.
@@ -53,7 +59,7 @@ pub enum ChartData {
     /// Label and value, largest first.
     Bar(Vec<(String, f64)>),
     /// Series name and its (x, label, value) points in time order.
-    Line(Vec<(String, Vec<(f64, String, f64)>)>),
+    Line(Vec<Series>),
 }
 
 #[derive(Clone, Debug)]

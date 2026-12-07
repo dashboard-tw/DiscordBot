@@ -10,11 +10,11 @@ struct GithubData {
 }
 
 pub async fn get_languages() -> Result<Vec<String>, Error> {
-    if let Some(json_str) = cache::get("languages").await {
-        if let Ok(cached_languages) = serde_json::from_str::<Vec<String>>(&json_str) {
-            logger::debug!("Get {} data from cache", cached_languages.len());
-            return Ok(cached_languages);
-        }
+    if let Some(json_str) = cache::get("languages").await
+        && let Ok(cached_languages) = serde_json::from_str::<Vec<String>>(&json_str)
+    {
+        logger::debug!("Get {} data from cache", cached_languages.len());
+        return Ok(cached_languages);
     }
 
     let languages = _get_languages().await?;

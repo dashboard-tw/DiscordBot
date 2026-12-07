@@ -35,10 +35,10 @@ pub async fn access_token() -> Result<String, Error> {
     {
         let shared = cache::get();
         let cached = shared.read().await;
-        if let (Some(token), Some(updated)) = (&cached.token, cached.token_updated_at) {
-            if updated.elapsed().as_secs() < token.expires_in.saturating_sub(60) {
-                return Ok(token.access_token.clone());
-            }
+        if let (Some(token), Some(updated)) = (&cached.token, cached.token_updated_at)
+            && updated.elapsed().as_secs() < token.expires_in.saturating_sub(60)
+        {
+            return Ok(token.access_token.clone());
         }
     }
     Ok(refresh_token_from(Config::get(), config::BASE_URL)
@@ -86,10 +86,10 @@ pub async fn refresh_token(config: &Config) -> Result<TokenAnswer, Error> {
 
 pub async fn renew_rejected(rejected: &str) -> Result<String, Error> {
     let _guard = TOKEN_LOCK.lock().await;
-    if let Some(token) = &cache::get().read().await.token {
-        if token.access_token != rejected {
-            return Ok(token.access_token.clone());
-        }
+    if let Some(token) = &cache::get().read().await.token
+        && token.access_token != rejected
+    {
+        return Ok(token.access_token.clone());
     }
     Ok(refresh_token_from(Config::get(), config::BASE_URL)
         .await?

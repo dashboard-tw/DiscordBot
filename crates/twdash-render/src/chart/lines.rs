@@ -5,7 +5,7 @@ use plotters::style::text_anchor::{HPos, Pos, VPos};
 
 use super::{
     canvas::{Area, Drawn, fit, rgb, s, text, value_text},
-    spec::ChartSpec,
+    spec::{ChartSpec, Series},
     style::{GRID, LEFT_CENTER, MARGIN, MUTED, RIGHT_CENTER, SMALL_SIZE, SS, TEXT, WIDTH},
 };
 use crate::format;
@@ -27,11 +27,7 @@ pub(super) fn nice_step(range: f64, ticks: f64) -> f64 {
         }
 }
 
-pub(super) fn draw_lines(
-    area: &Area,
-    spec: &ChartSpec,
-    series: &[(String, Vec<(f64, String, f64)>)],
-) -> Drawn {
+pub(super) fn draw_lines(area: &Area, spec: &ChartSpec, series: &[Series]) -> Drawn {
     let (left, top, right, bottom) = (MARGIN + 70, 170, WIDTH as i32 - MARGIN - 40, 520);
     let points = || series.iter().flat_map(|(_, p)| p.iter());
     let (mut x0, mut x1) = (f64::MAX, f64::MIN);

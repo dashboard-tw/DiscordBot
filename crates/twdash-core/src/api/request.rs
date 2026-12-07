@@ -8,10 +8,10 @@ use crate::{Error, auth::token, http::HttpClient};
 
 /// Sends a GET; with `etag`, upstream may answer `304 Not Modified` instead of the body.
 pub async fn request(url: Url, etag: Option<&str>) -> Result<Response, Error> {
-    if let Some(until) = *COOLDOWN.lock().await {
-        if let Some(wait) = until.checked_duration_since(Instant::now()) {
-            return Err(Error::Cooldown(wait.as_secs() + 1));
-        }
+    if let Some(until) = *COOLDOWN.lock().await
+        && let Some(wait) = until.checked_duration_since(Instant::now())
+    {
+        return Err(Error::Cooldown(wait.as_secs() + 1));
     }
     let mut bearer = token::access_token().await?;
     for attempt in 0..2 {

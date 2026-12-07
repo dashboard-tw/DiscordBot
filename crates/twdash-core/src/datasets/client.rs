@@ -96,15 +96,15 @@ impl DatasetClient {
             }
         };
         let mut entry = entry.lock().await;
-        if let (Some(completed), Some(Ok(body))) = (entry.completed, &entry.result) {
-            if completed.elapsed() < ttl {
-                return Ok(DatasetResponse {
-                    body: decode(body)?,
-                    cached: true,
-                    stale: false,
-                    age: completed.elapsed(),
-                });
-            }
+        if let (Some(completed), Some(Ok(body))) = (entry.completed, &entry.result)
+            && completed.elapsed() < ttl
+        {
+            return Ok(DatasetResponse {
+                body: decode(body)?,
+                cached: true,
+                stale: false,
+                age: completed.elapsed(),
+            });
         }
         // Upstream failed recently: wait out the backoff instead of asking again.
         if entry.retry_at.is_some_and(|t| t > Instant::now()) {

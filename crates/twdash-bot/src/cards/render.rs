@@ -98,10 +98,10 @@ pub fn attach_sites(rows: &mut [Value], sites: &[Value]) {
             continue;
         };
         for field in ["name", "county_code"] {
-            if !row.contains_key(field) {
-                if let Some(value) = site.get(field).filter(|v| !v.is_null()) {
-                    row.insert(field.to_owned(), value.clone());
-                }
+            if !row.contains_key(field)
+                && let Some(value) = site.get(field).filter(|v| !v.is_null())
+            {
+                row.insert(field.to_owned(), value.clone());
             }
         }
     }
