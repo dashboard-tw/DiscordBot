@@ -1,5 +1,5 @@
 use colored::Colorize;
-use terminal_size::{terminal_size, Width};
+use terminal_size::{Width, terminal_size};
 
 use super::links::{GITHUB_URL, SERVER_URL};
 
@@ -33,7 +33,10 @@ fn calc_box_layout(raw_text: &str, padding_x: usize) -> (usize, usize) {
 }
 
 fn description(left_margin: usize) {
-    let text = format!("<bl>GitHub: {}/DiscordBot\n<bl>Discord: {}\n<bl>Support: support@dashboard.tw", GITHUB_URL, SERVER_URL);
+    let text = format!(
+        "<bl>GitHub: {}/DiscordBot\n<bl>Discord: {}\n<bl>Support: support@dashboard.tw",
+        GITHUB_URL, SERVER_URL
+    );
     let blank = " ".repeat(left_margin);
     println!("{}\n\n", text.replace("<bl>", &blank).bright_blue());
 }

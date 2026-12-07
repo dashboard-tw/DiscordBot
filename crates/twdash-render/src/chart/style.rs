@@ -15,9 +15,18 @@ pub(super) const GRID: RGBColor = RGBColor(64, 66, 70);
 pub(super) const INSET: RGBColor = RGBColor(52, 54, 57);
 pub(super) const GRID_TEXT: RGBColor = RGBColor(96, 99, 104);
 
-pub(super) const LEFT: Pos = Pos { h_pos: HPos::Left, v_pos: VPos::Top };
-pub(super) const LEFT_CENTER: Pos = Pos { h_pos: HPos::Left, v_pos: VPos::Center };
-pub(super) const RIGHT_CENTER: Pos = Pos { h_pos: HPos::Right, v_pos: VPos::Center };
+pub(super) const LEFT: Pos = Pos {
+    h_pos: HPos::Left,
+    v_pos: VPos::Top,
+};
+pub(super) const LEFT_CENTER: Pos = Pos {
+    h_pos: HPos::Left,
+    v_pos: VPos::Center,
+};
+pub(super) const RIGHT_CENTER: Pos = Pos {
+    h_pos: HPos::Right,
+    v_pos: VPos::Center,
+};
 
 // Discord shows a 1200 px chart at about 550 px, so nothing here is drawn smaller than 22 px.
 pub(super) const MARGIN: i32 = 48;

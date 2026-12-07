@@ -35,8 +35,24 @@ pub struct State {
 }
 
 impl State {
-    pub fn new(dataset: &str, endpoint: Endpoint, county: Option<String>, site: Option<String>, page: u32, owner: u64) -> Self {
-        Self { dataset: dataset.to_owned(), endpoint, county, site, page, measure: None, chart: None, owner }
+    pub fn new(
+        dataset: &str,
+        endpoint: Endpoint,
+        county: Option<String>,
+        site: Option<String>,
+        page: u32,
+        owner: u64,
+    ) -> Self {
+        Self {
+            dataset: dataset.to_owned(),
+            endpoint,
+            county,
+            site,
+            page,
+            measure: None,
+            chart: None,
+            owner,
+        }
     }
 
     /// `ds|action|dataset|l/s|county|page|measure|chart|owner|site`, or `None` past Discord's 100 characters.
@@ -44,7 +60,11 @@ impl State {
         let id = format!(
             "{PREFIX}|{action}|{}|{}|{}|{}|{}|{}|{}|{}",
             self.dataset,
-            if matches!(self.endpoint, Endpoint::Sites) { 's' } else { 'l' },
+            if matches!(self.endpoint, Endpoint::Sites) {
+                's'
+            } else {
+                'l'
+            },
             self.county.as_deref().unwrap_or("-"),
             self.page,
             self.measure.map_or("-".to_owned(), |m| m.to_string()),
@@ -62,7 +82,11 @@ impl State {
         }
         let action = parts.next()?.to_owned();
         let dataset = parts.next()?.to_owned();
-        if dataset.is_empty() || !dataset.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
+        if dataset.is_empty()
+            || !dataset
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '_')
+        {
             return None;
         }
         let endpoint = match parts.next()? {
@@ -76,7 +100,19 @@ impl State {
         let chart = parts.next()?.chars().next().and_then(ChartKind::from_code);
         let owner = parts.next()?.parse().ok()?;
         let site = parts.next().filter(|s| !s.is_empty()).map(str::to_owned);
-        Some((action, Self { dataset, endpoint, county, site, page, measure, chart, owner }))
+        Some((
+            action,
+            Self {
+                dataset,
+                endpoint,
+                county,
+                site,
+                page,
+                measure,
+                chart,
+                owner,
+            },
+        ))
     }
 
     pub(super) fn with(&self, change: impl FnOnce(&mut Self)) -> Self {

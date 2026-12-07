@@ -2,8 +2,8 @@ use poise::CreateReply;
 use std::time::{Duration, Instant};
 
 use crate::app::{Context, Error};
-use twdash_core::auth::TokenAnswer;
 use crate::{config::Config, logger};
+use twdash_core::auth::TokenAnswer;
 use twdash_core::auth::token;
 
 #[doc = "強制刷新憑證"]

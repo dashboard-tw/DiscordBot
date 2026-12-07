@@ -24,5 +24,9 @@ pub(super) fn format_value(field: &Field, value: &Value) -> Option<String> {
         Piece::Upstream { text, limit } => clean(&text, limit),
         Piece::Time { unix, .. } => discord_time(unix, TimestampStyle::ShortDateShortTime),
     };
-    Some(if unit.is_empty() { text } else { format!("{text} {}", clean(unit, 16)) })
+    Some(if unit.is_empty() {
+        text
+    } else {
+        format!("{text} {}", clean(unit, 16))
+    })
 }

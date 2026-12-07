@@ -5,9 +5,9 @@ use super::{
     spec::{ChartData, ChartKind},
     style::{HEIGHT, WIDTH},
 };
+use crate::format::field;
 use crate::format::{self, Field, Kind};
 use serde_json::Value;
-use crate::format::field;
 use serde_json::json;
 
 const FIELDS: &[Field] = &[
@@ -29,11 +29,25 @@ fn rows() -> Vec<Value> {
 #[test]
 fn maps_and_bars_show_one_period_not_an_average() {
     // A forecast: the earliest (current) period wins; past data: the latest rows win.
-    for (times, expected) in [(["2099-01-01T06:00:00+08:00", "2099-01-01T18:00:00+08:00"], 10.0), (["2020-01-01T06:00:00+08:00", "2020-01-01T18:00:00+08:00"], 30.0)] {
+    for (times, expected) in [
+        (
+            ["2099-01-01T06:00:00+08:00", "2099-01-01T18:00:00+08:00"],
+            10.0,
+        ),
+        (
+            ["2020-01-01T06:00:00+08:00", "2020-01-01T18:00:00+08:00"],
+            30.0,
+        ),
+    ] {
         let rows: Vec<Value> = format::COUNTIES
             .iter()
             .take(6)
-            .flat_map(|(_, code)| [json!({"county_code": code, "observed_at": times[0], "temp_c": 10}), json!({"county_code": code, "observed_at": times[1], "temp_c": 30})])
+            .flat_map(|(_, code)| {
+                [
+                    json!({"county_code": code, "observed_at": times[0], "temp_c": 10}),
+                    json!({"county_code": code, "observed_at": times[1], "temp_c": 30}),
+                ]
+            })
             .collect();
         for kind in [ChartKind::Map, ChartKind::Bar] {
             let (_, spec) = plan("x", "", FIELDS, &rows, None, Some(kind)).unwrap();
@@ -65,9 +79,19 @@ fn county_rows_default_to_a_map_and_can_switch_to_bars() {
     assert_eq!(&png[..8], b"\x89PNG\r\n\x1a\n");
     assert_eq!(png_size(&png), (WIDTH, HEIGHT));
 
-    let (options, spec) = plan("氣溫", "", FIELDS, &rows(), Some("temp_c"), Some(ChartKind::Bar)).unwrap();
+    let (options, spec) = plan(
+        "氣溫",
+        "",
+        FIELDS,
+        &rows(),
+        Some("temp_c"),
+        Some(ChartKind::Bar),
+    )
+    .unwrap();
     assert_eq!(options.kind, ChartKind::Bar);
-    let ChartData::Bar(items) = &spec.data else { panic!() };
+    let ChartData::Bar(items) = &spec.data else {
+        panic!()
+    };
     assert_eq!(items.len(), 8, "bars stay large enough to read in Discord");
     assert!(items[0].1 >= items[1].1);
     render(&spec).unwrap();
@@ -80,14 +104,19 @@ fn time_rows_draw_lines() {
         .collect();
     let (options, spec) = plan("氣溫", "", FIELDS, &rows, None, None).unwrap();
     assert_eq!(options.kind, ChartKind::Line);
-    let ChartData::Line(series) = &spec.data else { panic!() };
+    let ChartData::Line(series) = &spec.data else {
+        panic!()
+    };
     assert_eq!(series[0].1.len(), 6);
     render(&spec).unwrap();
 }
 
 #[test]
 fn rows_without_measures_have_no_chart() {
-    let rows = vec![json!({"name": "A", "station_id": 1}), json!({"name": "B", "station_id": 2})];
+    let rows = vec![
+        json!({"name": "A", "station_id": 1}),
+        json!({"name": "B", "station_id": 2}),
+    ];
     assert!(plan("x", "", FIELDS, &rows, None, None).is_none());
     assert!(plan("x", "", FIELDS, &[], None, None).is_none());
 }

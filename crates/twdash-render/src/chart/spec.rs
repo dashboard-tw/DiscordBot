@@ -35,7 +35,6 @@ impl ChartKind {
             Self::Line => "折線圖",
         }
     }
-
 }
 
 /// What a chart can show for the current rows, and what was chosen.

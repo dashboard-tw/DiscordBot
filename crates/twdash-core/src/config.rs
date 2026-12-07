@@ -96,7 +96,7 @@ impl Config {
             (
                 "bot.client_config.secret",
                 config.bot.client_config.secret.as_str(),
-            )
+            ),
         ] {
             if value.trim().is_empty() {
                 return Err(format!("{name} must not be empty"));
@@ -108,7 +108,9 @@ impl Config {
             .map(|url| url.trim().to_string())
             .filter(|url| !url.is_empty());
 
-        let logging = config.bot.logging
+        let logging = config
+            .bot
+            .logging
             .as_deref()
             .map(str::trim)
             .filter(|level| !level.is_empty())
@@ -241,9 +243,10 @@ mod tests {
 
     #[test]
     fn example_file_loads() {
-        let config =
-            Config::from_file(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../config.example.yml"))
-                .unwrap();
+        let config = Config::from_file(
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../config.example.yml"),
+        )
+        .unwrap();
         assert_eq!(config.bot.prefix, "!");
         assert!(config.features.alert.enable);
         assert!(config.features.alert.channels.is_empty());

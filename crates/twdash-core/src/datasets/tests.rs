@@ -6,8 +6,8 @@ use super::{
     ttl::{DEFAULT_TTL, MAX_TTL, MIN_TTL, SITES_TTL, cache_ttl},
 };
 use crate::Error;
-use std::time::{Duration, Instant};
 use serde_json::{Value, json};
+use std::time::{Duration, Instant};
 
 fn key(site: &str) -> Key {
     Key {
@@ -39,7 +39,9 @@ async fn end_backoff(client: &DatasetClient, key: &Key) {
 async fn successful_queries_are_cached_and_filters_are_isolated() {
     let client = DatasetClient::default();
     let first: DatasetResponse<Value> = client
-        .request_with(key("A"), |_| async { body(json!({"data": [{"temp_c": 25}]})) })
+        .request_with(key("A"), |_| async {
+            body(json!({"data": [{"temp_c": 25}]}))
+        })
         .await
         .unwrap();
     assert!(!first.cached);
@@ -102,7 +104,9 @@ async fn expired_queries_revalidate_with_their_etag() {
         .unwrap();
     assert_eq!(same.body["data"][0], 1, "304 reuses the cached body");
     let fresh: DatasetResponse<Value> = client
-        .request_with(key("A"), |_| async { panic!("revalidated copy is fresh again") })
+        .request_with(key("A"), |_| async {
+            panic!("revalidated copy is fresh again")
+        })
         .await
         .unwrap();
     assert!(fresh.cached);
@@ -129,20 +133,27 @@ async fn expired_queries_revalidate_with_their_etag() {
 #[tokio::test]
 async fn failures_back_off_and_serve_the_last_good_copy() {
     let client = DatasetClient::default();
-    let _: DatasetResponse<Value> =
-        client.request_with(key("A"), |_| async { body(json!({"data": [1]})) }).await.unwrap();
+    let _: DatasetResponse<Value> = client
+        .request_with(key("A"), |_| async { body(json!({"data": [1]})) })
+        .await
+        .unwrap();
     for round in 1..=3 {
         expire(&client, &key("A")).await;
         end_backoff(&client, &key("A")).await;
-        let stale: DatasetResponse<Value> =
-            client.request_with(key("A"), |_| async { Err(Error::upstream("503")) }).await.unwrap();
+        let stale: DatasetResponse<Value> = client
+            .request_with(key("A"), |_| async { Err(Error::upstream("503")) })
+            .await
+            .unwrap();
         assert!(stale.stale, "round {round}");
         let entry = client.entries.lock().await.get(&key("A")).unwrap().clone();
         let entry = entry.lock().await;
         assert_eq!(entry.failures, round);
         let wait = entry.retry_at.unwrap() - Instant::now();
         let base = backoff(round);
-        assert!(wait > base.mul_f64(0.8) - Duration::from_secs(1) && wait <= base.mul_f64(1.2), "round {round}: {wait:?}");
+        assert!(
+            wait > base.mul_f64(0.8) - Duration::from_secs(1) && wait <= base.mul_f64(1.2),
+            "round {round}: {wait:?}"
+        );
     }
     // During the backoff nothing is fetched and the old copy is served.
     let waiting: DatasetResponse<Value> = client
@@ -152,8 +163,10 @@ async fn failures_back_off_and_serve_the_last_good_copy() {
     assert!(waiting.stale);
     // Success clears the failure count.
     end_backoff(&client, &key("A")).await;
-    let fresh: DatasetResponse<Value> =
-        client.request_with(key("A"), |_| async { body(json!({"data": [2]})) }).await.unwrap();
+    let fresh: DatasetResponse<Value> = client
+        .request_with(key("A"), |_| async { body(json!({"data": [2]})) })
+        .await
+        .unwrap();
     assert!(!fresh.stale && !fresh.cached);
     let entry = client.entries.lock().await.get(&key("A")).unwrap().clone();
     assert_eq!(entry.lock().await.failures, 0);
@@ -171,39 +184,67 @@ fn backoff_doubles_up_to_a_limit() {
 fn jitter_spreads_waits_within_a_fifth() {
     let base = Duration::from_secs(100);
     let waits: Vec<Duration> = (0..200).map(|i| jitter(base, i)).collect();
-    assert!(waits.iter().all(|w| (Duration::from_secs(80)..=Duration::from_secs(120)).contains(w)));
+    assert!(
+        waits
+            .iter()
+            .all(|w| (Duration::from_secs(80)..=Duration::from_secs(120)).contains(w))
+    );
     let first = waits[0];
-    assert!(waits.iter().any(|w| *w != first), "waits must not all be equal");
+    assert!(
+        waits.iter().any(|w| *w != first),
+        "waits must not all be equal"
+    );
 }
 
 #[tokio::test]
 async fn a_full_cache_makes_room_instead_of_failing() {
     let client = DatasetClient::default();
     for i in 0..MAX_ENTRIES {
-        let _: DatasetResponse<Value> =
-            client.request_with(key(&i.to_string()), |_| async { body(json!({"data": []})) }).await.unwrap();
+        let _: DatasetResponse<Value> = client
+            .request_with(key(&i.to_string()), |_| async { body(json!({"data": []})) })
+            .await
+            .unwrap();
     }
     assert_eq!(client.entries.lock().await.len(), MAX_ENTRIES);
     // Everything is still fresh, so the least recently answered queries give way.
-    let new: DatasetResponse<Value> =
-        client.request_with(key("new"), |_| async { body(json!({"data": [1]})) }).await.unwrap();
+    let new: DatasetResponse<Value> = client
+        .request_with(key("new"), |_| async { body(json!({"data": [1]})) })
+        .await
+        .unwrap();
     assert!(!new.cached);
     let entries = client.entries.lock().await;
     assert!(entries.len() <= MAX_ENTRIES);
     assert!(entries.contains_key(&key("new")));
-    assert!(!entries.contains_key(&key("0")), "the oldest query is dropped first");
-    assert!(entries.contains_key(&key(&(MAX_ENTRIES - 1).to_string())), "recent queries stay");
+    assert!(
+        !entries.contains_key(&key("0")),
+        "the oldest query is dropped first"
+    );
+    assert!(
+        entries.contains_key(&key(&(MAX_ENTRIES - 1).to_string())),
+        "recent queries stay"
+    );
 }
 
 #[test]
 fn lifetimes_follow_each_datasets_update_interval() {
-    assert_eq!(cache_ttl("aqi_obs", Endpoint::Latest), Duration::from_secs(900), "hourly data");
-    assert_eq!(cache_ttl("real_estate", Endpoint::Latest), MAX_TTL, "quarterly data");
+    assert_eq!(
+        cache_ttl("aqi_obs", Endpoint::Latest),
+        Duration::from_secs(900),
+        "hourly data"
+    );
+    assert_eq!(
+        cache_ttl("real_estate", Endpoint::Latest),
+        MAX_TTL,
+        "quarterly data"
+    );
     assert_eq!(cache_ttl("aqi_obs", Endpoint::Sites), SITES_TTL);
     assert_eq!(cache_ttl("not_in_catalog", Endpoint::Latest), DEFAULT_TTL);
     for (dataset, _, _) in crate::models::DATASETS {
         let ttl = cache_ttl(dataset, Endpoint::Latest);
-        assert!((MIN_TTL..=MAX_TTL).contains(&ttl) || ttl == DEFAULT_TTL, "{dataset}");
+        assert!(
+            (MIN_TTL..=MAX_TTL).contains(&ttl) || ttl == DEFAULT_TTL,
+            "{dataset}"
+        );
     }
 }
 

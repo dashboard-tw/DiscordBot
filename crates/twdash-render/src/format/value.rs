@@ -54,7 +54,8 @@ pub fn format_parts(field: &Field, value: &Value) -> Option<Formatted> {
         Piece::Ready((*label).to_owned())
     } else {
         match field.kind {
-            Kind::County => county_name(&text).map_or_else(|| upstream(text, 20), |name| Piece::Ready(name.to_owned())),
+            Kind::County => county_name(&text)
+                .map_or_else(|| upstream(text, 20), |name| Piece::Ready(name.to_owned())),
             Kind::Timestamp => match parse_timestamp(&text) {
                 Some(unix) => Piece::Time { unix, raw: text },
                 None => upstream(text, 40),
@@ -66,7 +67,10 @@ pub fn format_parts(field: &Field, value: &Value) -> Option<Formatted> {
             _ => upstream(text, 160),
         }
     };
-    Some(Formatted { piece, unit: field.unit })
+    Some(Formatted {
+        piece,
+        unit: field.unit,
+    })
 }
 
 /// Plain text for places that cannot render markup, such as chart labels.
@@ -81,5 +85,9 @@ pub fn plain_value(field: &Field, value: &Value) -> Option<String> {
             None => truncate(&raw, 40),
         },
     };
-    Some(if unit.is_empty() { text } else { format!("{text} {}", truncate(unit, 16)) })
+    Some(if unit.is_empty() {
+        text
+    } else {
+        format!("{text} {}", truncate(unit, 16))
+    })
 }

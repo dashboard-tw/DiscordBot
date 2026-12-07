@@ -81,7 +81,9 @@ async fn resolve_public(host: &str) -> Result<Vec<SocketAddr>, Error> {
         .map_err(|_| Error::network("Failed to resolve image host"))?
         .collect();
     if addrs.is_empty() || !addrs.iter().all(|addr| is_public_ip(addr.ip())) {
-        return Err(Error::invalid("Image host resolves to a non-public address"));
+        return Err(Error::invalid(
+            "Image host resolves to a non-public address",
+        ));
     }
     Ok(addrs)
 }
@@ -128,12 +130,18 @@ async fn fetch(client: &Client, url: Url) -> Result<Image, Error> {
     if bytes.is_empty() {
         return Err(Error::upstream("Image response is empty"));
     }
-    Ok(Image { bytes, filename: format!("dataset-image.{extension}") })
+    Ok(Image {
+        bytes,
+        filename: format!("dataset-image.{extension}"),
+    })
 }
 
 pub async fn download(raw: &str) -> Result<Image, Error> {
     let url = allowed_url(raw).ok_or_else(|| Error::invalid("Image URL is not allowed"))?;
-    let host = url.host_str().ok_or_else(|| Error::invalid("Image URL has no host"))?.to_owned();
+    let host = url
+        .host_str()
+        .ok_or_else(|| Error::invalid("Image URL has no host"))?
+        .to_owned();
     let addrs = resolve_public(&host).await?;
     let client = client_builder().resolve_to_addrs(&host, &addrs).build()?;
     fetch(&client, url).await
@@ -164,8 +172,16 @@ mod tests {
     async fn image_fetch_uses_memory_and_rejects_invalid_responses() {
         let client = client_builder().build().unwrap();
         for (headers, body, valid) in [
-            ("Content-Type: image/png\r\n", b"image bytes".as_slice(), true),
-            ("Content-Type: text/html\r\n", b"not an image".as_slice(), false),
+            (
+                "Content-Type: image/png\r\n",
+                b"image bytes".as_slice(),
+                true,
+            ),
+            (
+                "Content-Type: text/html\r\n",
+                b"not an image".as_slice(),
+                false,
+            ),
             ("Content-Type: image/png\r\n", b"".as_slice(), false),
             (
                 "Content-Type: image/png\r\nContent-Length: 8388609\r\n",

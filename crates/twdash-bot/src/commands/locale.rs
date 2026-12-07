@@ -75,7 +75,10 @@ pub fn name_from_description(description: &str) -> Option<String> {
     let text = without_brackets(description);
     let text = text.split(['，', ',', '：']).next()?.trim();
     let text = text.strip_prefix("查詢").unwrap_or(text);
-    let text = text.strip_suffix("資訊查詢").or_else(|| text.strip_suffix("查詢")).unwrap_or(text);
+    let text = text
+        .strip_suffix("資訊查詢")
+        .or_else(|| text.strip_suffix("查詢"))
+        .unwrap_or(text);
     let text = text.strip_prefix("各縣市").unwrap_or(text);
     let text = match text.strip_prefix("全國") {
         Some(rest) if !rest.starts_with('性') && !rest.is_empty() => rest,
@@ -88,11 +91,20 @@ pub fn name_from_description(description: &str) -> Option<String> {
 fn chinese_name(command: &Command<Data, Error>) -> Option<String> {
     lookup(COMMAND_NAMES, &command.name)
         .map(str::to_owned)
-        .or_else(|| command.description.as_deref().and_then(name_from_description))
+        .or_else(|| {
+            command
+                .description
+                .as_deref()
+                .and_then(name_from_description)
+        })
 }
 
 fn localized(value: &str) -> Cow<'static, [(Cow<'static, str>, Cow<'static, str>)]> {
-    LOCALES.iter().map(|locale| (Cow::Borrowed(*locale), Cow::Owned(value.to_owned()))).collect::<Vec<_>>().into()
+    LOCALES
+        .iter()
+        .map(|locale| (Cow::Borrowed(*locale), Cow::Owned(value.to_owned())))
+        .collect::<Vec<_>>()
+        .into()
 }
 
 /// Adds Chinese names and descriptions to `commands` and everything under them.
@@ -135,27 +147,54 @@ mod tests {
     use super::*;
 
     fn name_of(command: &Command<Data, Error>) -> Option<&str> {
-        command.name_localizations.iter().find(|(l, _)| l == "zh-TW").map(|(_, n)| n.as_ref())
+        command
+            .name_localizations
+            .iter()
+            .find(|(l, _)| l == "zh-TW")
+            .map(|(_, n)| n.as_ref())
     }
 
     /// Discord's rule for names: `^[-_\p{L}\p{N}]{1,32}$`, lower case where it applies.
     fn valid(name: &str) -> bool {
         let count = name.chars().count();
         (1..=MAX_NAME).contains(&count)
-            && name.chars().all(|c| c.is_alphanumeric() || matches!(c, '-' | '_'))
+            && name
+                .chars()
+                .all(|c| c.is_alphanumeric() || matches!(c, '-' | '_'))
             && name.to_lowercase() == name
     }
 
     #[test]
     fn descriptions_become_short_names() {
-        assert_eq!(name_from_description("查詢颱風路徑（熱帶氣旋）").as_deref(), Some("颱風路徑"));
-        assert_eq!(name_from_description("住宅與建設資訊查詢").as_deref(), Some("住宅與建設"));
-        assert_eq!(name_from_description("查詢 PM2.5 濃度").as_deref(), Some("pm25濃度"));
+        assert_eq!(
+            name_from_description("查詢颱風路徑（熱帶氣旋）").as_deref(),
+            Some("颱風路徑")
+        );
+        assert_eq!(
+            name_from_description("住宅與建設資訊查詢").as_deref(),
+            Some("住宅與建設")
+        );
+        assert_eq!(
+            name_from_description("查詢 PM2.5 濃度").as_deref(),
+            Some("pm25濃度")
+        );
         assert_eq!(name_from_description("（）"), None);
-        assert_eq!(name_from_description("查詢空氣品質指標（AQI）概況").as_deref(), Some("空氣品質指標概況"));
-        assert_eq!(name_from_description("查詢各縣市每月刑事案件發生件數").as_deref(), Some("每月刑事案件發生件數"));
-        assert_eq!(name_from_description("查詢全國公廁").as_deref(), Some("公廁"));
-        assert_eq!(name_from_description("查詢全國性公民投票結果").as_deref(), Some("全國性公民投票結果"));
+        assert_eq!(
+            name_from_description("查詢空氣品質指標（AQI）概況").as_deref(),
+            Some("空氣品質指標概況")
+        );
+        assert_eq!(
+            name_from_description("查詢各縣市每月刑事案件發生件數").as_deref(),
+            Some("每月刑事案件發生件數")
+        );
+        assert_eq!(
+            name_from_description("查詢全國公廁").as_deref(),
+            Some("公廁")
+        );
+        assert_eq!(
+            name_from_description("查詢全國性公民投票結果").as_deref(),
+            Some("全國性公民投票結果")
+        );
         assert_eq!(sanitize(&"長".repeat(40)).chars().count(), MAX_NAME);
     }
 
@@ -170,13 +209,30 @@ mod tests {
                 assert!(valid(name), "{here}: {name:?}");
                 assert!(seen.insert(name.to_owned()), "{here}: duplicate {name:?}");
                 assert_eq!(command.name_localizations.len(), LOCALES.len(), "{here}");
-                assert!(!command.description_localizations.is_empty(), "{here}: description");
+                assert!(
+                    !command.description_localizations.is_empty(),
+                    "{here}: description"
+                );
                 let mut parameters = HashSet::new();
                 for parameter in &command.parameters {
-                    let name = parameter.name_localizations.first().map(|(_, n)| n.as_ref());
-                    let name = name.unwrap_or_else(|| panic!("{here}: parameter {} untranslated", parameter.name));
-                    assert!(valid(name) && parameters.insert(name.to_owned()), "{here}: {name:?}");
-                    assert!(parameter.choices.iter().all(|c| !c.localizations.is_empty()), "{here}");
+                    let name = parameter
+                        .name_localizations
+                        .first()
+                        .map(|(_, n)| n.as_ref());
+                    let name = name.unwrap_or_else(|| {
+                        panic!("{here}: parameter {} untranslated", parameter.name)
+                    });
+                    assert!(
+                        valid(name) && parameters.insert(name.to_owned()),
+                        "{here}: {name:?}"
+                    );
+                    assert!(
+                        parameter
+                            .choices
+                            .iter()
+                            .all(|c| !c.localizations.is_empty()),
+                        "{here}"
+                    );
                 }
                 check(&command.subcommands, &here);
             }

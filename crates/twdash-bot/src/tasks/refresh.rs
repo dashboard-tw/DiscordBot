@@ -11,7 +11,7 @@ pub async fn background_refresh_task(config: &Config) {
         interval.tick().await;
 
         match token::refresh_token(config).await {
-            Ok(_) => {}, // logger::info!("Token refreshed; expires in {} seconds", token.expires_in)
+            Ok(_) => {} // logger::info!("Token refreshed; expires in {} seconds", token.expires_in)
             Err(err) => logger::error!("Token refresh failed: {err}"),
         }
     }

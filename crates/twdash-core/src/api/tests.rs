@@ -144,7 +144,11 @@ fn additional_station_endpoints_reject_latest_and_validate_county_support() {
     for (id, county, _) in crate::models::stations::DATASETS {
         assert!(url(id, Endpoint::Sites, &Query::default()).is_ok());
         let also_latest = crate::models::DATASETS.iter().any(|(d, _, _)| d == id);
-        assert_eq!(url(id, Endpoint::Latest, &Query::default()).is_ok(), also_latest, "{id}");
+        assert_eq!(
+            url(id, Endpoint::Latest, &Query::default()).is_ok(),
+            also_latest,
+            "{id}"
+        );
         assert_eq!(
             url(
                 id,
@@ -182,10 +186,22 @@ fn additional_station_endpoints_reject_latest_and_validate_county_support() {
 
 #[test]
 fn rejected_queries_are_invalid_errors_with_readable_messages() {
-    use crate::{Error, datasets::{Endpoint, Query}};
+    use crate::{
+        Error,
+        datasets::{Endpoint, Query},
+    };
     let error = url("not_a_dataset", Endpoint::Latest, &Query::default()).unwrap_err();
     assert_eq!(error, Error::invalid("不支援的資料集"));
-    let county = Query { county: Some("123".into()), site: None };
-    assert!(matches!(url("aqi_obs", Endpoint::Latest, &county), Err(Error::Invalid(_))));
-    assert_eq!(Error::Cooldown(30).to_string(), "API 暫停請求，請於 30 秒後重試");
+    let county = Query {
+        county: Some("123".into()),
+        site: None,
+    };
+    assert!(matches!(
+        url("aqi_obs", Endpoint::Latest, &county),
+        Err(Error::Invalid(_))
+    ));
+    assert_eq!(
+        Error::Cooldown(30).to_string(),
+        "API 暫停請求，請於 30 秒後重試"
+    );
 }

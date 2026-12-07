@@ -2,7 +2,7 @@
 
 use std::time::Duration;
 
-use super::{query::Endpoint};
+use super::query::Endpoint;
 
 /// Lifetime for datasets whose catalog entry gives no update interval.
 pub const DEFAULT_TTL: Duration = Duration::from_secs(600);
@@ -17,6 +17,7 @@ pub fn cache_ttl(dataset: &str, endpoint: Endpoint) -> Duration {
     if endpoint == Endpoint::Sites {
         return SITES_TTL;
     }
-    crate::models::update_seconds(dataset)
-        .map_or(DEFAULT_TTL, |seconds| Duration::from_secs(seconds / 4).clamp(MIN_TTL, MAX_TTL))
+    crate::models::update_seconds(dataset).map_or(DEFAULT_TTL, |seconds| {
+        Duration::from_secs(seconds / 4).clamp(MIN_TTL, MAX_TTL)
+    })
 }

@@ -32,7 +32,11 @@ pub const SERIES: [(u8, u8, u8); 6] = [
 fn levels(items: &[(f64, &str, u32)]) -> Vec<Level> {
     items
         .iter()
-        .map(|&(min, label, color)| Level { min, label: label.to_owned(), color: hex(color) })
+        .map(|&(min, label, color)| Level {
+            min,
+            label: label.to_owned(),
+            color: hex(color),
+        })
         .collect()
 }
 
@@ -59,24 +63,67 @@ fn uvi() -> Vec<Level> {
 
 fn temperature() -> Vec<Level> {
     let mut out = vec![
-        Level { min: f64::NEG_INFINITY, label: "10 以下".into(), color: COLD[0] },
-        Level { min: 10.0, label: "10–15".into(), color: COLD[1] },
-        Level { min: 15.0, label: "15–20".into(), color: COLD[2] },
-        Level { min: 20.0, label: "20–25".into(), color: NEUTRAL },
+        Level {
+            min: f64::NEG_INFINITY,
+            label: "10 以下".into(),
+            color: COLD[0],
+        },
+        Level {
+            min: 10.0,
+            label: "10–15".into(),
+            color: COLD[1],
+        },
+        Level {
+            min: 15.0,
+            label: "15–20".into(),
+            color: COLD[2],
+        },
+        Level {
+            min: 20.0,
+            label: "20–25".into(),
+            color: NEUTRAL,
+        },
     ];
-    for (i, (min, label)) in [(25.0, "25–30"), (30.0, "30–35"), (35.0, "35 以上")].iter().enumerate() {
-        out.push(Level { min: *min, label: (*label).into(), color: WARM[i] });
+    for (i, (min, label)) in [(25.0, "25–30"), (30.0, "30–35"), (35.0, "35 以上")]
+        .iter()
+        .enumerate()
+    {
+        out.push(Level {
+            min: *min,
+            label: (*label).into(),
+            color: WARM[i],
+        });
     }
     out
 }
 
 fn percent(colors: [(u8, u8, u8); 4], empty: (u8, u8, u8)) -> Vec<Level> {
     vec![
-        Level { min: 0.0, label: "30% 以下".into(), color: empty },
-        Level { min: 30.0, label: "30–50%".into(), color: colors[0] },
-        Level { min: 50.0, label: "50–70%".into(), color: colors[1] },
-        Level { min: 70.0, label: "70–90%".into(), color: colors[2] },
-        Level { min: 90.0, label: "90% 以上".into(), color: colors[3] },
+        Level {
+            min: 0.0,
+            label: "30% 以下".into(),
+            color: empty,
+        },
+        Level {
+            min: 30.0,
+            label: "30–50%".into(),
+            color: colors[0],
+        },
+        Level {
+            min: 50.0,
+            label: "50–70%".into(),
+            color: colors[1],
+        },
+        Level {
+            min: 70.0,
+            label: "70–90%".into(),
+            color: colors[2],
+        },
+        Level {
+            min: 90.0,
+            label: "90% 以上".into(),
+            color: colors[3],
+        },
     ]
 }
 
@@ -111,9 +158,17 @@ pub fn quantiles(values: &[f64], unit: &str) -> Vec<Level> {
     if breaks.is_empty() && high > low {
         breaks.push(high);
     }
-    let unit = if unit.is_empty() { String::new() } else { format!(" {unit}") };
+    let unit = if unit.is_empty() {
+        String::new()
+    } else {
+        format!(" {unit}")
+    };
     if breaks.is_empty() {
-        return vec![Level { min: f64::NEG_INFINITY, label: format!("{}{unit}", number(low)), color: BLUE[1] }];
+        return vec![Level {
+            min: f64::NEG_INFINITY,
+            label: format!("{}{unit}", number(low)),
+            color: BLUE[1],
+        }];
     }
     let colors: Vec<_> = match breaks.len() {
         1 => vec![BLUE[0], BLUE[3]],
@@ -130,7 +185,11 @@ pub fn quantiles(values: &[f64], unit: &str) -> Vec<Level> {
             Some(next) => format!("{}–{}{unit}", number(*b), number(*next)),
             None => format!("{}{unit} 以上", number(*b)),
         };
-        out.push(Level { min: *b, label, color: colors[i + 1] });
+        out.push(Level {
+            min: *b,
+            label,
+            color: colors[i + 1],
+        });
     }
     out
 }
@@ -146,21 +205,32 @@ pub fn scale_for(key: &str, unit: &str, values: &[f64]) -> Vec<Level> {
     } else if key == "rain_chance_pct" {
         percent(TEAL, EMPTY)
     } else if key == "storage_pct" {
-        percent([hex(0xdbeafe), hex(0x93c5fd), hex(0x3b82f6), hex(0x1d4ed8)], hex(0xeff6ff))
+        percent(
+            [hex(0xdbeafe), hex(0x93c5fd), hex(0x3b82f6), hex(0x1d4ed8)],
+            hex(0xeff6ff),
+        )
     } else {
         quantiles(values, unit)
     }
 }
 
 pub fn level_of(levels: &[Level], value: f64) -> Option<&Level> {
-    levels.iter().rev().find(|l| value >= l.min).or(levels.first())
+    levels
+        .iter()
+        .rev()
+        .find(|l| value >= l.min)
+        .or(levels.first())
 }
 
 /// Text colour that stays readable on `background`.
 pub fn ink(background: (u8, u8, u8)) -> (u8, u8, u8) {
     let (r, g, b) = background;
     let luma = 0.299 * r as f64 + 0.587 * g as f64 + 0.114 * b as f64;
-    if luma > 150.0 { hex(0x1c1917) } else { (255, 255, 255) }
+    if luma > 150.0 {
+        hex(0x1c1917)
+    } else {
+        (255, 255, 255)
+    }
 }
 
 #[cfg(test)]
@@ -181,9 +251,20 @@ mod tests {
 
     #[test]
     fn named_scales_follow_the_measure() {
-        assert_eq!(level_of(&scale_for("aqi", "", &[]), 120.0).unwrap().label, "對敏感族群不健康");
-        assert_eq!(level_of(&scale_for("uvi", "", &[]), 7.0).unwrap().label, "高量（6–7）");
-        assert_eq!(level_of(&scale_for("temp_c", "°C", &[]), 3.0).unwrap().label, "10 以下");
+        assert_eq!(
+            level_of(&scale_for("aqi", "", &[]), 120.0).unwrap().label,
+            "對敏感族群不健康"
+        );
+        assert_eq!(
+            level_of(&scale_for("uvi", "", &[]), 7.0).unwrap().label,
+            "高量（6–7）"
+        );
+        assert_eq!(
+            level_of(&scale_for("temp_c", "°C", &[]), 3.0)
+                .unwrap()
+                .label,
+            "10 以下"
+        );
         assert_eq!(ink(hex(0xfffb26)), hex(0x1c1917));
         assert_eq!(ink(hex(0x3f52b7)), (255, 255, 255));
     }

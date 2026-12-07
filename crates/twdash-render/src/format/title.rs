@@ -5,23 +5,78 @@ use super::plain_value;
 
 /// Field keys that name a row, in priority order.
 const SUBJECT_KEYS: &[&str] = &[
-    "name", "station_name", "site_name", "hosp_name", "well_name", "unit_name", "plant_name",
-    "team_name", "airline_name", "name_zh", "title", "headline", "crop", "product", "series",
-    "indicator", "item", "spot", "place", "company", "market", "region", "country", "nationality",
-    "cause", "disease", "phenomena", "district", "town", "township", "supply_area", "area",
-    "road_name", "location", "flight_no", "train_no", "station_id", "site_id", "station_uid",
-    "section_id", "station_code", "geocode", "unit_id", "reservoir_id", "aed_id", "animal_id",
+    "name",
+    "station_name",
+    "site_name",
+    "hosp_name",
+    "well_name",
+    "unit_name",
+    "plant_name",
+    "team_name",
+    "airline_name",
+    "name_zh",
+    "title",
+    "headline",
+    "crop",
+    "product",
+    "series",
+    "indicator",
+    "item",
+    "spot",
+    "place",
+    "company",
+    "market",
+    "region",
+    "country",
+    "nationality",
+    "cause",
+    "disease",
+    "phenomena",
+    "district",
+    "town",
+    "township",
+    "supply_area",
+    "area",
+    "road_name",
+    "location",
+    "flight_no",
+    "train_no",
+    "station_id",
+    "site_id",
+    "station_uid",
+    "section_id",
+    "station_code",
+    "geocode",
+    "unit_id",
+    "reservoir_id",
+    "aed_id",
+    "animal_id",
 ];
 const TIME_KEYS: &[&str] = &[
-    "observed_at", "starts_at", "issued_at", "effective_at", "date", "day", "month", "year",
-    "trade_date", "deal_date", "period", "quarter",
+    "observed_at",
+    "starts_at",
+    "issued_at",
+    "effective_at",
+    "date",
+    "day",
+    "month",
+    "year",
+    "trade_date",
+    "deal_date",
+    "period",
+    "quarter",
 ];
 
 /// A row title built from its county and its main name, and the keys it used.
-pub fn row_title(row: &Map<String, Value>, fields: &[Field]) -> Option<(String, Vec<&'static str>)> {
+pub fn row_title(
+    row: &Map<String, Value>,
+    fields: &[Field],
+) -> Option<(String, Vec<&'static str>)> {
     let lookup = |key: &str| fields.iter().find(|f| f.key == key);
     let text = |key: &'static str| {
-        let field = lookup(key).copied().unwrap_or(field(key, key, "", Kind::Text, &[]));
+        let field = lookup(key)
+            .copied()
+            .unwrap_or(field(key, key, "", Kind::Text, &[]));
         let field = Field { unit: "", ..field };
         row.get(key).and_then(|v| plain_value(&field, v))
     };

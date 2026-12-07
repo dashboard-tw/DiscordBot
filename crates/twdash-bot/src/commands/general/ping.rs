@@ -9,7 +9,7 @@ use crate::app::{Context, Error};
 pub async fn ping(ctx: Context<'_>) -> Result<(), Error> {
     let start = Instant::now();
     let msg = ctx.say("Caculating...").await?;
-    let rest_latency = start.elapsed().as_millis();             // use millis
+    let rest_latency = start.elapsed().as_millis(); // use millis
     let content = format!("REST API: {}ms", rest_latency);
     let builder = CreateReply::new().content(content);
     msg.edit(ctx, builder).await?;

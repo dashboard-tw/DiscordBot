@@ -10,7 +10,9 @@ pub(super) const BASE_BACKOFF: Duration = Duration::from_secs(10);
 pub(super) const MAX_BACKOFF: Duration = Duration::from_secs(300);
 
 pub(super) fn backoff(failures: u32) -> Duration {
-    BASE_BACKOFF.saturating_mul(1 << failures.saturating_sub(1).min(8)).min(MAX_BACKOFF)
+    BASE_BACKOFF
+        .saturating_mul(1 << failures.saturating_sub(1).min(8))
+        .min(MAX_BACKOFF)
 }
 
 /// Spreads a wait over ±20% so queries that failed together do not retry in the same second.

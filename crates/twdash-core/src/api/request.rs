@@ -23,7 +23,10 @@ pub async fn request(url: Url, etag: Option<&str>) -> Result<Response, Error> {
         if let Some(etag) = etag {
             builder = builder.header(reqwest::header::IF_NONE_MATCH, etag);
         }
-        let response = builder.send().await.map_err(|_| Error::network("無法連線至資料服務"))?;
+        let response = builder
+            .send()
+            .await
+            .map_err(|_| Error::network("無法連線至資料服務"))?;
         if response.status() == StatusCode::UNAUTHORIZED && attempt == 0 {
             bearer = token::renew_rejected(&bearer).await?;
             continue;

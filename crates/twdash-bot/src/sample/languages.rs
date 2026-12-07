@@ -1,5 +1,5 @@
-use crate::{app::Error, logger};
 use super::cache;
+use crate::{app::Error, logger};
 use twdash_core::http::HttpClient;
 
 #[derive(Clone, Debug, serde::Deserialize)]

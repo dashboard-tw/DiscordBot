@@ -1,5 +1,7 @@
-
-use poise::{CreateReply, serenity_prelude::{Color, CreateActionRow, CreateButton, CreateEmbed, CreateEmbedFooter}};
+use poise::{
+    CreateReply,
+    serenity_prelude::{Color, CreateActionRow, CreateButton, CreateEmbed, CreateEmbedFooter},
+};
 
 use crate::app::{Context, Error};
 use crate::{app::links::GITHUB_URL, config::BASE_URL};
@@ -15,14 +17,10 @@ pub async fn info(ctx: Context<'_>) -> Result<(), Error> {
         .thumbnail(format!("{}/logo.png", &dash_url))
         .footer(CreateEmbedFooter::new("臺灣儀表板｜dashboard.tw"));
 
-    let components = vec![
-        CreateActionRow::Buttons(vec![
-            CreateButton::new_link(dash_url)
-                .label("dashboard.tw"),
-            CreateButton::new_link(GITHUB_URL)
-                .label("GitHub"),
-        ])
-    ];
+    let components = vec![CreateActionRow::Buttons(vec![
+        CreateButton::new_link(dash_url).label("dashboard.tw"),
+        CreateButton::new_link(GITHUB_URL).label("GitHub"),
+    ])];
     let builder = CreateReply::new().embed(embed).components(components);
     ctx.send(builder).await?;
     Ok(())

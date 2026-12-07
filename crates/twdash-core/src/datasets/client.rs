@@ -9,11 +9,14 @@ use std::{
 use serde::de::DeserializeOwned;
 use tokio::sync::Mutex;
 
-use crate::{Error, models::common::{LatestResponse, SitesResponse}};
 use super::{
     backoff::{backoff, jitter},
     entry::{Entry, Fetched, decode},
     query::{Endpoint, Key, Query},
+};
+use crate::{
+    Error,
+    models::common::{LatestResponse, SitesResponse},
 };
 
 /// Most distinct queries kept at once.
@@ -62,10 +65,18 @@ impl DatasetClient {
             query,
         };
         let fetch_key = key.clone();
-        self.request_with(key, |etag| async move { Self::fetch(&fetch_key, etag).await }).await
+        self.request_with(
+            key,
+            |etag| async move { Self::fetch(&fetch_key, etag).await },
+        )
+        .await
     }
 
-    pub(super) async fn request_with<T, F, Fut>(&self, key: Key, fetch: F) -> Result<DatasetResponse<T>, Error>
+    pub(super) async fn request_with<T, F, Fut>(
+        &self,
+        key: Key,
+        fetch: F,
+    ) -> Result<DatasetResponse<T>, Error>
     where
         T: DeserializeOwned,
         F: FnOnce(Option<String>) -> Fut,
@@ -113,10 +124,9 @@ impl DatasetClient {
                 entry.etag = etag;
                 Ok(body)
             }
-            Ok(Fetched::NotModified) => entry
-                .body
-                .clone()
-                .ok_or_else(|| Error::upstream("Dataset service answered 304 without a cached copy")),
+            Ok(Fetched::NotModified) => entry.body.clone().ok_or_else(|| {
+                Error::upstream("Dataset service answered 304 without a cached copy")
+            }),
             Err(error) => Err(error),
         };
         let now = Instant::now();
@@ -136,7 +146,8 @@ impl DatasetClient {
             }
             Err(error) => {
                 entry.failures += 1;
-                entry.retry_at = Some(now + jitter(backoff(entry.failures), (&key, entry.failures)));
+                entry.retry_at =
+                    Some(now + jitter(backoff(entry.failures), (&key, entry.failures)));
                 tracing::warn!(dataset = %key.dataset, failures = entry.failures, "dataset fetch failed: {error}");
                 entry.stale().unwrap_or(Err(error))
             }
@@ -162,7 +173,9 @@ impl DatasetClient {
 /// Entries a request is using right now are never dropped.
 fn evict(entries: &mut HashMap<Key, Arc<Mutex<Entry>>>) {
     let idle = |entry: &Arc<Mutex<Entry>>| Arc::strong_count(entry) == 1;
-    entries.retain(|key, entry| !idle(entry) || entry.try_lock().map_or(true, |e| e.is_live(key.ttl())));
+    entries.retain(|key, entry| {
+        !idle(entry) || entry.try_lock().map_or(true, |e| e.is_live(key.ttl()))
+    });
     if entries.len() < MAX_ENTRIES {
         return;
     }

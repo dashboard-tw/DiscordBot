@@ -1,6 +1,5 @@
-
-use crate::{app::Error, logger};
 use super::cache;
+use crate::{app::Error, logger};
 use twdash_core::http::HttpClient;
 
 #[derive(Clone, Debug, serde::Deserialize)]
@@ -56,15 +55,9 @@ async fn fetch_directory(
         path
     );
 
-    let response = client
-        .get(&url)
-        .send()
-        .await?
-        .error_for_status()?;
+    let response = client.get(&url).send().await?.error_for_status()?;
 
-    let files = response
-        .json::<Vec<GithubData>>()
-        .await?;
+    let files = response.json::<Vec<GithubData>>().await?;
 
     const IGNORE_FILES: &[&str] = &[
         "cargo.toml",
@@ -89,12 +82,7 @@ async fn fetch_directory(
             "dir" => {
                 logger::debug!("Searching directory: {}", file_path);
 
-                Box::pin(fetch_directory(
-                    client,
-                    &file_path,
-                    result,
-                ))
-                .await?;
+                Box::pin(fetch_directory(client, &file_path, result)).await?;
             }
 
             "file" => {
@@ -112,11 +100,7 @@ async fn fetch_directory(
 
                 logger::debug!("Fetched file: {}", file_path);
 
-                result.push_str(&format!(
-                    "// {}\n{}\n\n",
-                    file_path,
-                    content
-                ));
+                result.push_str(&format!("// {}\n{}\n\n", file_path, content));
             }
 
             _ => {}

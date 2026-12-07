@@ -1,6 +1,6 @@
-use std::time::Duration;
-use serde::Serialize;
 use poise::serenity_prelude::{CreateAllowedMentions, CreateEmbed};
+use serde::Serialize;
+use std::time::Duration;
 
 use twdash_core::http::HttpClient;
 
@@ -23,7 +23,10 @@ impl Default for WebhookPayload {
             username: None,
             avatar_url: None,
             embeds: Vec::new(),
-            allowed_mentions: CreateAllowedMentions::new().everyone(false).all_users(false).all_roles(false),
+            allowed_mentions: CreateAllowedMentions::new()
+                .everyone(false)
+                .all_users(false)
+                .all_roles(false),
         }
     }
 }
@@ -59,10 +62,13 @@ impl WebhookPayload {
 }
 
 pub async fn send<T: Serialize + ?Sized>(url: &str, payload: &T) -> Result<(), reqwest::Error> {
-    HttpClient::get().client.post(url)
+    HttpClient::get()
+        .client
+        .post(url)
         .timeout(Duration::from_secs(10))
         .json(payload)
-        .send().await
+        .send()
+        .await
         .and_then(|response| response.error_for_status())
         .map(|_| ())
         .map_err(|error| error.without_url())
@@ -74,7 +80,9 @@ mod tests {
 
     #[test]
     fn payload_builder_serializes_content_and_embeds() {
-        let payload = WebhookPayload::new().content("hello").username("bot")
+        let payload = WebhookPayload::new()
+            .content("hello")
+            .username("bot")
             .avatar_url("https://example.com/avatar.png")
             .embed(CreateEmbed::new().title("first"))
             .embed(CreateEmbed::new().title("second"));
@@ -90,8 +98,11 @@ mod tests {
 
     #[tokio::test]
     async fn invalid_url_returns_error_without_exposing_credentials() {
-        let error = WebhookPayload::new().content("test")
-            .send("invalid://example.test/secret-token").await.unwrap_err();
+        let error = WebhookPayload::new()
+            .content("test")
+            .send("invalid://example.test/secret-token")
+            .await
+            .unwrap_err();
         assert!(error.url().is_none());
         assert!(!error.to_string().contains("secret-token"));
     }

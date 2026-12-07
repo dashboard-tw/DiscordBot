@@ -21,10 +21,7 @@ pub async fn event_handler(
             if let Err(error) =
                 crate::cards::handle_component(http, framework.user_data, component).await
             {
-                crate::logger::error!(
-                    "Component {} failed: {error}",
-                    component.data.custom_id
-                );
+                crate::logger::error!("Component {} failed: {error}", component.data.custom_id);
             }
         }
         _ => {}

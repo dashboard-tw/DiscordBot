@@ -1,7 +1,7 @@
 use poise::serenity_prelude as serenity;
 
 use super::{Data, Error};
-use crate::{commands, config::Config, events, tasks, logger};
+use crate::{commands, config::Config, events, logger, tasks};
 
 pub async fn run(config: &'static Config) -> Result<(), Error> {
     let intents =

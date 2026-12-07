@@ -51,12 +51,20 @@ pub(super) async fn decode(mut response: reqwest::Response) -> Result<Response, 
         .content_length()
         .is_some_and(|n| n > MAX_BYTES as u64)
     {
-        return Err(Error::upstream("回應超過 8 MiB，請縮小範圍或使用其他下載工具"));
+        return Err(Error::upstream(
+            "回應超過 8 MiB，請縮小範圍或使用其他下載工具",
+        ));
     }
     let mut bytes = Vec::new();
-    while let Some(chunk) = response.chunk().await.map_err(|_| Error::network("資料連線中斷"))? {
+    while let Some(chunk) = response
+        .chunk()
+        .await
+        .map_err(|_| Error::network("資料連線中斷"))?
+    {
         if bytes.len() + chunk.len() > MAX_BYTES {
-            return Err(Error::upstream("回應超過 8 MiB，請縮小範圍或使用其他下載工具"));
+            return Err(Error::upstream(
+                "回應超過 8 MiB，請縮小範圍或使用其他下載工具",
+            ));
         }
         bytes.extend_from_slice(&chunk);
     }

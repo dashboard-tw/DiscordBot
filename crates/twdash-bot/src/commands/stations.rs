@@ -45,9 +45,9 @@ pub async fn stations(
 mod tests {
     use super::*;
     use crate::cards::{Extras, State, build_view};
-    use twdash_core::{datasets::DatasetResponse, models::stations};
     use serde_json::json;
     use std::time::Duration;
+    use twdash_core::{datasets::DatasetResponse, models::stations};
 
     #[test]
     fn station_choices_have_labels_fields_and_paginated_cards() {
@@ -76,7 +76,11 @@ mod tests {
                 stale: false,
                 age: Duration::from_secs(10),
             };
-            let extras = Extras { chart: None, media: None, media_alt: String::new() };
+            let extras = Extras {
+                chart: None,
+                media: None,
+                media_alt: String::new(),
+            };
             let state = State::new(id, Endpoint::Sites, None, None, 2, 1);
             let view = build_view(&state, &response, &extras).unwrap().to_string();
             assert!(view.contains(&format!("{title}｜測站清單")), "{view}");

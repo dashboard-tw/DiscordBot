@@ -7,8 +7,8 @@ use std::{
 
 use serde::de::DeserializeOwned;
 
+use super::client::DatasetResponse;
 use crate::Error;
-use super::{client::DatasetResponse};
 
 #[derive(Default)]
 pub(super) struct Entry {
@@ -27,7 +27,8 @@ pub(super) struct Entry {
 impl Entry {
     /// Still worth keeping: a good answer within its lifetime, or a failure still backing off.
     pub(super) fn is_live(&self, ttl: Duration) -> bool {
-        (self.result.as_ref().is_some_and(Result::is_ok) && self.completed.is_some_and(|t| t.elapsed() < ttl))
+        (self.result.as_ref().is_some_and(Result::is_ok)
+            && self.completed.is_some_and(|t| t.elapsed() < ttl))
             || self.retry_at.is_some_and(|t| t > Instant::now())
     }
 

@@ -29,8 +29,12 @@ pub fn format_number(value: f64, key: &str) -> String {
     if identifier || value.abs() < 10_000.0 {
         return text;
     }
-    let (sign, rest) = text.strip_prefix('-').map_or(("", text.as_str()), |r| ("-", r));
-    let (int, frac) = rest.split_once('.').map_or((rest, None), |(i, f)| (i, Some(f)));
+    let (sign, rest) = text
+        .strip_prefix('-')
+        .map_or(("", text.as_str()), |r| ("-", r));
+    let (int, frac) = rest
+        .split_once('.')
+        .map_or((rest, None), |(i, f)| (i, Some(f)));
     let mut out = format!("{sign}{}", group_thousands(int));
     if let Some(frac) = frac {
         out.push('.');

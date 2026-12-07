@@ -2,7 +2,7 @@
 
 use std::time::Duration;
 
-use super::{ttl::cache_ttl};
+use super::ttl::cache_ttl;
 
 #[derive(Clone, Debug, Default, Hash, PartialEq, Eq)]
 pub struct Query {

@@ -17,7 +17,8 @@ pub fn render(spec: &ChartSpec) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
     let (w, h) = (WIDTH as usize * SS as usize, HEIGHT as usize * SS as usize);
     let mut pixels = vec![0u8; w * h * 3];
     {
-        let area = BitMapBackend::with_buffer(&mut pixels, (w as u32, h as u32)).into_drawing_area();
+        let area =
+            BitMapBackend::with_buffer(&mut pixels, (w as u32, h as u32)).into_drawing_area();
         area.fill(&BACKGROUND)?;
         header(&area, spec)?;
         match &spec.data {

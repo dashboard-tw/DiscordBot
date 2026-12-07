@@ -1,8 +1,8 @@
 //! Starting the bot and the state every command shares.
 
 pub mod banner;
-pub mod links;
 mod client;
+pub mod links;
 
 pub use client::run;
 /// Errors from commands and events; data-layer errors convert into it with `?`.

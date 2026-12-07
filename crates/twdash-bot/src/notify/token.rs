@@ -14,20 +14,37 @@ pub fn embed(refreshed: &Refreshed) -> CreateEmbed {
         .title("Token刷新")
         .colour(0x1B96DE)
         .field("過期時間", format!("<t:{}:R>", refreshed.expires_at), true)
-        .field("更新時間", format!("<t:{}:R>", now() + NEXT_REFRESH_SECONDS), true)
-        .field("原始回應", format!("```text
+        .field(
+            "更新時間",
+            format!("<t:{}:R>", now() + NEXT_REFRESH_SECONDS),
+            true,
+        )
+        .field(
+            "原始回應",
+            format!(
+                "```text
 {}
-```", refreshed.message), false)
+```",
+                refreshed.message
+            ),
+            false,
+        )
 }
 
 fn now() -> u64 {
-    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs())
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs())
 }
 
 pub fn register(url: &'static str) {
     token::on_refresh(move |refreshed| {
         tokio::spawn(async move {
-            if let Err(error) = WebhookPayload::new().embed(embed(&refreshed)).send(url).await {
+            if let Err(error) = WebhookPayload::new()
+                .embed(embed(&refreshed))
+                .send(url)
+                .await
+            {
                 logger::error!("Token refresh webhook notification failed: {error}");
             }
         });

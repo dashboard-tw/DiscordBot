@@ -31,6 +31,9 @@ pub fn get() -> SharedStore {
 pub async fn update_token(token: &str, expires_in: u64) {
     let store = get();
     let mut data = store.write().await;
-    data.token = Some(TokenAnswer { access_token: token.to_owned(), expires_in });
+    data.token = Some(TokenAnswer {
+        access_token: token.to_owned(),
+        expires_in,
+    });
     data.token_updated_at = Some(Instant::now());
 }

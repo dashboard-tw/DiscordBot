@@ -41,7 +41,9 @@ pub async fn access_token() -> Result<String, Error> {
             }
         }
     }
-    Ok(refresh_token_from(Config::get(), config::BASE_URL).await?.access_token)
+    Ok(refresh_token_from(Config::get(), config::BASE_URL)
+        .await?
+        .access_token)
 }
 
 pub async fn fetch_token(config: &Config) -> Result<TokenAnswer, Error> {
@@ -62,12 +64,17 @@ async fn fetch_token_from(config: &Config, base_url: &str) -> Result<TokenAnswer
         .await?;
 
     if !response.status().is_success() {
-        return Err(Error::Auth(format!("Failed to get token: HTTP {}", response.status())));
+        return Err(Error::Auth(format!(
+            "Failed to get token: HTTP {}",
+            response.status()
+        )));
     }
 
     let token = response.json::<TokenAnswer>().await?;
     if token.access_token.trim().is_empty() || token.expires_in == 0 {
-        return Err(Error::auth("Token response contains an empty token or zero lifetime"));
+        return Err(Error::auth(
+            "Token response contains an empty token or zero lifetime",
+        ));
     }
     Ok(token)
 }
@@ -84,7 +91,9 @@ pub async fn renew_rejected(rejected: &str) -> Result<String, Error> {
             return Ok(token.access_token.clone());
         }
     }
-    Ok(refresh_token_from(Config::get(), config::BASE_URL).await?.access_token)
+    Ok(refresh_token_from(Config::get(), config::BASE_URL)
+        .await?
+        .access_token)
 }
 
 async fn refresh_token_from(config: &Config, base_url: &str) -> Result<TokenAnswer, Error> {
@@ -93,8 +102,13 @@ async fn refresh_token_from(config: &Config, base_url: &str) -> Result<TokenAnsw
     let message = refresh_notification(&token);
     logger::info!("{message}");
     if let Some(hook) = ON_REFRESH.get() {
-        let now = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs());
-        hook(Refreshed { expires_at: now + token.expires_in, message });
+        let now = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_or(0, |d| d.as_secs());
+        hook(Refreshed {
+            expires_at: now + token.expires_in,
+            message,
+        });
     }
     Ok(token)
 }
@@ -106,7 +120,11 @@ fn mask_token(token: &str) -> String {
 }
 
 fn refresh_notification(token: &TokenAnswer) -> String {
-    format!("Token refreshed: {} | expires in {} seconds", mask_token(&token.access_token), token.expires_in)
+    format!(
+        "Token refreshed: {} | expires in {} seconds",
+        mask_token(&token.access_token),
+        token.expires_in
+    )
 }
 
 #[cfg(test)]
@@ -127,7 +145,8 @@ mod tests {
     fn refresh_log_and_webhook_message_never_include_full_token() {
         let token: TokenAnswer = serde_json::from_value(serde_json::json!({
             "access_token": "abcd-secret-token", "expires_in": 3600, "token_type": "Bearer",
-        })).unwrap();
+        }))
+        .unwrap();
         let message = refresh_notification(&token);
         assert!(message.contains("abcd*************"));
         assert!(message.contains("3600"));

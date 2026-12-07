@@ -1,6 +1,6 @@
+use poise::serenity_prelude as serenity;
 #[cfg(test)]
 use serde_json::{Value, json};
-use poise::serenity_prelude as serenity;
 
 use crate::{config::Config, logger, notify::webhook::WebhookPayload};
 
@@ -11,14 +11,18 @@ struct Notification<'a> {
 
 impl<'a> Notification<'a> {
     fn from_event(ready: &'a serenity::Ready) -> Self {
-        Self {
-            ready: ready
-        }
+        Self { ready: ready }
     }
     fn payload(&self) -> WebhookPayload {
         let guild_count = self.ready.guilds.len();
-        let mut embed = serenity::CreateEmbed::new().title("機器人上線").colour(0x1B96DE)
-            .field("機器人資料", format!("{}(`{}`)", self.ready.user.name, self.ready.user.id), true)
+        let mut embed = serenity::CreateEmbed::new()
+            .title("機器人上線")
+            .colour(0x1B96DE)
+            .field(
+                "機器人資料",
+                format!("{}(`{}`)", self.ready.user.name, self.ready.user.id),
+                true,
+            )
             .field("伺服器數量", guild_count.to_string(), true);
         if let Some(url) = &self.ready.user.avatar_url() {
             embed = embed.thumbnail(url);
@@ -43,8 +47,11 @@ mod tests {
     use super::*;
 
     fn field_value<'a>(payload: &'a Value, name: &str) -> &'a Value {
-        &payload["embeds"][0]["fields"].as_array().expect("Embed fields must be an array")
-            .iter().find(|field| field["name"] == name)
+        &payload["embeds"][0]["fields"]
+            .as_array()
+            .expect("Embed fields must be an array")
+            .iter()
+            .find(|field| field["name"] == name)
             .unwrap_or_else(|| panic!("Missing Embed field: {name}"))["value"]
     }
 
@@ -67,8 +74,17 @@ mod tests {
 
         ready.user.avatar = Some("0123456789abcdef0123456789abcdef".parse().unwrap());
         let payload = serde_json::to_value(Notification::from_event(&ready).payload()).unwrap();
-        assert_eq!(payload["embeds"][0]["thumbnail"]["url"], ready.user.avatar_url().unwrap());
+        assert_eq!(
+            payload["embeds"][0]["thumbnail"]["url"],
+            ready.user.avatar_url().unwrap()
+        );
         ready.guilds.clear();
-        assert_eq!(field_value(&serde_json::to_value(Notification::from_event(&ready).payload()).unwrap(), "伺服器數量"), "0");
+        assert_eq!(
+            field_value(
+                &serde_json::to_value(Notification::from_event(&ready).payload()).unwrap(),
+                "伺服器數量"
+            ),
+            "0"
+        );
     }
 }

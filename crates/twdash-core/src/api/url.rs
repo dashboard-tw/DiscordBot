@@ -2,18 +2,20 @@
 
 use reqwest::Url;
 
-use crate::{Error, config::BASE_URL, datasets::{Endpoint, Query}};
+use crate::{
+    Error,
+    config::BASE_URL,
+    datasets::{Endpoint, Query},
+};
 
 /// The URL for one dataset query, or why the query is not allowed.
-pub fn url(
-    dataset: &str,
-    endpoint: Endpoint,
-    query: &Query,
-) -> Result<Url, Error> {
+pub fn url(dataset: &str, endpoint: Endpoint, query: &Query) -> Result<Url, Error> {
     let station_only = crate::models::stations::DATASETS
         .iter()
         .any(|(id, _, _)| *id == dataset)
-        && !crate::models::DATASETS.iter().any(|(id, _, _)| *id == dataset);
+        && !crate::models::DATASETS
+            .iter()
+            .any(|(id, _, _)| *id == dataset);
     if station_only && endpoint != Endpoint::Sites {
         return Err(Error::invalid("此資料集目前僅提供測站清單查詢"));
     }
@@ -34,7 +36,9 @@ pub fn url(
     .map_err(|_| Error::internal("Invalid dataset URL"))?;
     if let Some(county) = &query.county {
         if !has_county || county.len() != 5 || !county.bytes().all(|b| b.is_ascii_digit()) {
-            return Err(Error::invalid("此資料集不支援縣市篩選，或縣市代碼不是五位數字"));
+            return Err(Error::invalid(
+                "此資料集不支援縣市篩選，或縣市代碼不是五位數字",
+            ));
         }
         url.query_pairs_mut().append_pair("county", county);
     }

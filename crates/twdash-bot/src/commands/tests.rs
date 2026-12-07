@@ -5,9 +5,22 @@ fn only_user_facing_category_commands_are_registered() {
     let commands = super::all();
     assert!(!commands.iter().any(|c| c.name == "api"));
     let topics = [
-        "weather", "disaster", "environment", "energy", "living", "medical", "transport",
-        "business", "labor", "agriculture", "land", "facility", "population", "society",
-        "election", "tourism",
+        "weather",
+        "disaster",
+        "environment",
+        "energy",
+        "living",
+        "medical",
+        "transport",
+        "business",
+        "labor",
+        "agriculture",
+        "land",
+        "facility",
+        "population",
+        "society",
+        "election",
+        "tourism",
     ];
     for name in topics {
         assert!(
@@ -16,8 +29,16 @@ fn only_user_facing_category_commands_are_registered() {
                 .any(|c| c.name == name && !c.subcommands.is_empty()),
             "{name}"
         );
-        let count = commands.iter().find(|c| c.name == name).unwrap().subcommands.len();
-        assert!(count <= 25, "{name} has {count} subcommands; Discord allows 25");
+        let count = commands
+            .iter()
+            .find(|c| c.name == name)
+            .unwrap()
+            .subcommands
+            .len();
+        assert!(
+            count <= 25,
+            "{name} has {count} subcommands; Discord allows 25"
+        );
     }
     let category_datasets: usize = commands
         .iter()

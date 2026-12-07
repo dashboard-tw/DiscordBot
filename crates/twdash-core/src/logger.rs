@@ -7,12 +7,9 @@ static LOGGER: OnceLock<()> = OnceLock::new();
 
 pub fn init(config: &Config) {
     LOGGER.get_or_init(|| {
-        let level = config.bot.logging
-            .as_deref()
-            .unwrap_or("info");
+        let level = config.bot.logging.as_deref().unwrap_or("info");
 
-        let filter = EnvFilter::try_from_default_env()
-            .unwrap_or_else(|_| EnvFilter::new(level));
+        let filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new(level));
 
         tracing_subscriber::fmt()
             .with_env_filter(filter)
@@ -23,7 +20,12 @@ pub fn init(config: &Config) {
 
     logger::debug!(
         "Logger initialized at level: {}",
-        config.bot.logging.as_deref().unwrap_or("info").to_uppercase()
+        config
+            .bot
+            .logging
+            .as_deref()
+            .unwrap_or("info")
+            .to_uppercase()
     );
 }
 

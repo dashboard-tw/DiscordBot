@@ -33,5 +33,11 @@ pub const fn field(
     kind: Kind,
     values: &'static [(&'static str, &'static str)],
 ) -> Field {
-    Field { key, label, unit, kind, values }
+    Field {
+        key,
+        label,
+        unit,
+        kind,
+        values,
+    }
 }
