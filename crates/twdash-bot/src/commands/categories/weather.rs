@@ -3,6 +3,7 @@ use crate::cards::send_dataset;
 use crate::commands::stations::stations;
 use twdash_core::datasets::Endpoint;
 #[poise::command(
+    rename = "天氣",
     slash_command,
     subcommands(
         "uv",
@@ -27,7 +28,7 @@ use twdash_core::datasets::Endpoint;
 pub async fn weather(_ctx: Context<'_>) -> Result<(), Error> {
     Ok(())
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "紫外線", slash_command)]
 pub async fn uv(
     ctx: Context<'_>,
     #[description = "縣市名稱或五位數代碼，例如臺北市或63000"] county: Option<String>,
@@ -49,7 +50,7 @@ pub async fn uv(
     )
     .await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "雨量", slash_command)]
 pub async fn rain(
     ctx: Context<'_>,
     #[description = "縣市名稱或五位數代碼，例如臺北市或63000"] county: Option<String>,
@@ -71,7 +72,7 @@ pub async fn rain(
     )
     .await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "天氣觀測", slash_command)]
 pub async fn observation(
     ctx: Context<'_>,
     #[description = "縣市名稱或五位數代碼，例如臺北市或63000"] county: Option<String>,
@@ -93,7 +94,7 @@ pub async fn observation(
     )
     .await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "天氣預報", slash_command)]
 pub async fn forecast(
     ctx: Context<'_>,
     #[description = "縣市名稱或五位數代碼，例如臺北市或63000"] county: Option<String>,
@@ -101,27 +102,27 @@ pub async fn forecast(
 ) -> Result<(), Error> {
     send_dataset(ctx, "county_forecast", Endpoint::Latest, county, None, page).await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "雷達回波圖", slash_command)]
 pub async fn radar_image(ctx: Context<'_>) -> Result<(), Error> {
     send_dataset(ctx, "radar_image", Endpoint::Latest, None, None, None).await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "衛星雲圖", slash_command)]
 pub async fn satellite_image(ctx: Context<'_>) -> Result<(), Error> {
     send_dataset(ctx, "satellite_image", Endpoint::Latest, None, None, None).await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "雷達回波圖層", slash_command)]
 pub async fn radar_layer(ctx: Context<'_>) -> Result<(), Error> {
     send_dataset(ctx, "radar_layer", Endpoint::Latest, None, None, None).await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "動態雲圖", slash_command)]
 pub async fn cloud_layer(ctx: Context<'_>) -> Result<(), Error> {
     send_dataset(ctx, "cloud_layer", Endpoint::Latest, None, None, None).await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "風場", slash_command)]
 pub async fn wind_layer(ctx: Context<'_>) -> Result<(), Error> {
     send_dataset(ctx, "wind_layer", Endpoint::Latest, None, None, None).await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "鄉鎮預報", slash_command)]
 pub async fn town_forecast(
     ctx: Context<'_>,
     #[description = "縣市名稱或五位數代碼，例如臺北市或63000"] county: Option<String>,
@@ -143,7 +144,7 @@ pub async fn town_forecast(
     )
     .await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "鄉鎮一週預報", slash_command)]
 pub async fn town_forecast_week(
     ctx: Context<'_>,
     #[description = "縣市名稱或五位數代碼，例如臺北市或63000"] county: Option<String>,
@@ -165,7 +166,7 @@ pub async fn town_forecast_week(
     )
     .await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "潮汐預報", slash_command)]
 pub async fn tide_forecast(
     ctx: Context<'_>,
     #[description = "縣市名稱或五位數代碼，例如臺北市或63000"] county: Option<String>,
@@ -187,7 +188,7 @@ pub async fn tide_forecast(
     )
     .await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "日月出沒", slash_command)]
 pub async fn sun_moon(
     ctx: Context<'_>,
     #[description = "縣市名稱或五位數代碼，例如臺北市或63000"] county: Option<String>,
@@ -195,7 +196,7 @@ pub async fn sun_moon(
 ) -> Result<(), Error> {
     send_dataset(ctx, "sun_moon", Endpoint::Latest, county, None, page).await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "健康氣象", slash_command)]
 pub async fn health_weather(
     ctx: Context<'_>,
     #[description = "縣市名稱或五位數代碼，例如臺北市或63000"] county: Option<String>,
@@ -217,7 +218,7 @@ pub async fn health_weather(
     )
     .await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "氣候", slash_command)]
 pub async fn climate(
     ctx: Context<'_>,
     #[description = "測站或觀測點代碼"] site: Option<String>,
@@ -238,7 +239,7 @@ pub async fn climate(
     )
     .await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "海況監測", slash_command)]
 pub async fn marine_obs(
     ctx: Context<'_>,
     #[description = "縣市名稱或五位數代碼，例如臺北市或63000"] county: Option<String>,
@@ -265,7 +266,7 @@ pub fn command() -> poise::Command<Data, Error> {
     command.description = Some("天氣資訊查詢".into());
     for subcommand in &mut command.subcommands {
         subcommand.description = Some(
-            match subcommand.name.as_ref() {
+            match subcommand.identifying_name.as_ref() {
                 "uv" => "查詢紫外線指數（每小時）",
                 "rain" => "查詢雨量（每 10 分鐘）",
                 "observation" => "查詢天氣觀測（氣溫、濕度、風）",

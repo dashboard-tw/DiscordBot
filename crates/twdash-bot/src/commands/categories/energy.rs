@@ -2,6 +2,7 @@ use crate::app::{Context, Data, Error};
 use crate::cards::send_dataset;
 use twdash_core::datasets::Endpoint;
 #[poise::command(
+    rename = "能源",
     slash_command,
     subcommands(
         "power_gen",
@@ -23,7 +24,7 @@ use twdash_core::datasets::Endpoint;
 pub async fn energy(_ctx: Context<'_>) -> Result<(), Error> {
     Ok(())
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "機組發電量", slash_command)]
 pub async fn power_gen(
     ctx: Context<'_>,
     #[description = "縣市名稱或五位數代碼，例如臺北市或63000"] county: Option<String>,
@@ -45,25 +46,25 @@ pub async fn power_gen(
     )
     .await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "各區電力", slash_command)]
 pub async fn power_region(
     ctx: Context<'_>,
     #[description = "顯示頁碼"] page: Option<u32>,
 ) -> Result<(), Error> {
     send_dataset(ctx, "power_region", Endpoint::Latest, None, None, page).await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "今日用電", slash_command)]
 pub async fn power_load(ctx: Context<'_>) -> Result<(), Error> {
     send_dataset(ctx, "power_load", Endpoint::Latest, None, None, None).await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "尖峰備轉", slash_command)]
 pub async fn power_peak_daily(
     ctx: Context<'_>,
     #[description = "顯示頁碼"] page: Option<u32>,
 ) -> Result<(), Error> {
     send_dataset(ctx, "power_peak_daily", Endpoint::Latest, None, None, page).await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "電力供需", slash_command)]
 pub async fn power_supply_daily(
     ctx: Context<'_>,
     #[description = "顯示頁碼"] page: Option<u32>,
@@ -78,7 +79,7 @@ pub async fn power_supply_daily(
     )
     .await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "電力供需預測", slash_command)]
 pub async fn power_supply_forecast(
     ctx: Context<'_>,
     #[description = "顯示頁碼"] page: Option<u32>,
@@ -93,14 +94,14 @@ pub async fn power_supply_forecast(
     )
     .await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "再生能源發電", slash_command)]
 pub async fn renewable_month(
     ctx: Context<'_>,
     #[description = "顯示頁碼"] page: Option<u32>,
 ) -> Result<(), Error> {
     send_dataset(ctx, "renewable_month", Endpoint::Latest, None, None, page).await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "售電量", slash_command)]
 pub async fn power_sales(
     ctx: Context<'_>,
     #[description = "縣市名稱或五位數代碼，例如臺北市或63000"] county: Option<String>,
@@ -108,14 +109,14 @@ pub async fn power_sales(
 ) -> Result<(), Error> {
     send_dataset(ctx, "power_sales", Endpoint::Latest, county, None, page).await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "油價", slash_command)]
 pub async fn fuel_price(
     ctx: Context<'_>,
     #[description = "顯示頁碼"] page: Option<u32>,
 ) -> Result<(), Error> {
     send_dataset(ctx, "fuel_price", Endpoint::Latest, None, None, page).await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "加油站", slash_command)]
 pub async fn fuel_station(
     ctx: Context<'_>,
     #[description = "縣市名稱或五位數代碼，例如臺北市或63000"] county: Option<String>,
@@ -123,7 +124,7 @@ pub async fn fuel_station(
 ) -> Result<(), Error> {
     send_dataset(ctx, "fuel_station", Endpoint::Latest, county, None, page).await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "充電站", slash_command)]
 pub async fn charging(
     ctx: Context<'_>,
     #[description = "縣市名稱或五位數代碼，例如臺北市或63000"] county: Option<String>,
@@ -145,14 +146,14 @@ pub async fn charging(
     )
     .await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "國際原油", slash_command)]
 pub async fn crude_oil(
     ctx: Context<'_>,
     #[description = "顯示頁碼"] page: Option<u32>,
 ) -> Result<(), Error> {
     send_dataset(ctx, "crude_oil", Endpoint::Latest, None, None, page).await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "能源消費", slash_command)]
 pub async fn energy_consumption(
     ctx: Context<'_>,
     #[description = "顯示頁碼"] page: Option<u32>,
@@ -167,7 +168,7 @@ pub async fn energy_consumption(
     )
     .await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "再生能源躉購", slash_command)]
 pub async fn renewable_county(
     ctx: Context<'_>,
     #[description = "縣市名稱或五位數代碼，例如臺北市或63000"] county: Option<String>,
@@ -188,7 +189,7 @@ pub fn command() -> poise::Command<Data, Error> {
     command.description = Some("能源資訊查詢".into());
     for subcommand in &mut command.subcommands {
         subcommand.description = Some(
-            match subcommand.name.as_ref() {
+            match subcommand.identifying_name.as_ref() {
                 "power_gen" => "查詢各機組發電量（每 10 分鐘）",
                 "power_region" => "查詢各區發電與用電（每 10 分鐘）",
                 "power_load" => "查詢今日用電量與供電能力（每 10 分鐘）",

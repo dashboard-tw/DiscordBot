@@ -2,6 +2,7 @@ use crate::app::{Context, Data, Error};
 use crate::cards::send_dataset;
 use twdash_core::datasets::Endpoint;
 #[poise::command(
+    rename = "防災",
     slash_command,
     subcommands(
         "typhoon_track",
@@ -23,21 +24,21 @@ use twdash_core::datasets::Endpoint;
 pub async fn disaster(_ctx: Context<'_>) -> Result<(), Error> {
     Ok(())
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "颱風路徑", slash_command)]
 pub async fn typhoon_track(
     ctx: Context<'_>,
     #[description = "顯示頁碼"] page: Option<u32>,
 ) -> Result<(), Error> {
     send_dataset(ctx, "typhoon_track", Endpoint::Latest, None, None, page).await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "颱風警報", slash_command)]
 pub async fn typhoon_warning(
     ctx: Context<'_>,
     #[description = "顯示頁碼"] page: Option<u32>,
 ) -> Result<(), Error> {
     send_dataset(ctx, "typhoon_warning", Endpoint::Latest, None, None, page).await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "天氣警特報", slash_command)]
 pub async fn weather_warning(
     ctx: Context<'_>,
     #[description = "縣市名稱或五位數代碼，例如臺北市或63000"] county: Option<String>,
@@ -45,21 +46,21 @@ pub async fn weather_warning(
 ) -> Result<(), Error> {
     send_dataset(ctx, "weather_warning", Endpoint::Latest, county, None, page).await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "顯著有感地震", slash_command)]
 pub async fn earthquake(
     ctx: Context<'_>,
     #[description = "顯示頁碼"] page: Option<u32>,
 ) -> Result<(), Error> {
     send_dataset(ctx, "earthquake", Endpoint::Latest, None, None, page).await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "小區域有感地震", slash_command)]
 pub async fn earthquake_local(
     ctx: Context<'_>,
     #[description = "顯示頁碼"] page: Option<u32>,
 ) -> Result<(), Error> {
     send_dataset(ctx, "earthquake_local", Endpoint::Latest, None, None, page).await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "防災示警", slash_command)]
 pub async fn disaster_alert(
     ctx: Context<'_>,
     #[description = "縣市名稱或五位數代碼，例如臺北市或63000"] county: Option<String>,
@@ -67,7 +68,7 @@ pub async fn disaster_alert(
 ) -> Result<(), Error> {
     send_dataset(ctx, "disaster_alert", Endpoint::Latest, county, None, page).await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "土石流警戒", slash_command)]
 pub async fn debris_alert(
     ctx: Context<'_>,
     #[description = "縣市名稱或五位數代碼，例如臺北市或63000"] county: Option<String>,
@@ -75,7 +76,7 @@ pub async fn debris_alert(
 ) -> Result<(), Error> {
     send_dataset(ctx, "debris_alert", Endpoint::Latest, county, None, page).await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "淹水感測", slash_command)]
 pub async fn flood_sensor(
     ctx: Context<'_>,
     #[description = "縣市名稱或五位數代碼，例如臺北市或63000"] county: Option<String>,
@@ -97,7 +98,7 @@ pub async fn flood_sensor(
     )
     .await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "停班停課", slash_command)]
 pub async fn work_closure(
     ctx: Context<'_>,
     #[description = "縣市名稱或五位數代碼，例如臺北市或63000"] county: Option<String>,
@@ -105,7 +106,7 @@ pub async fn work_closure(
 ) -> Result<(), Error> {
     send_dataset(ctx, "work_closure", Endpoint::Latest, county, None, page).await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "避難收容處所", slash_command)]
 pub async fn shelter(
     ctx: Context<'_>,
     #[description = "縣市名稱或五位數代碼，例如臺北市或63000"] county: Option<String>,
@@ -113,7 +114,7 @@ pub async fn shelter(
 ) -> Result<(), Error> {
     send_dataset(ctx, "shelter", Endpoint::Latest, county, None, page).await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "收容所開設通報", slash_command)]
 pub async fn shelter_report(
     ctx: Context<'_>,
     #[description = "縣市名稱或五位數代碼，例如臺北市或63000"] county: Option<String>,
@@ -121,7 +122,7 @@ pub async fn shelter_report(
 ) -> Result<(), Error> {
     send_dataset(ctx, "shelter_report", Endpoint::Latest, county, None, page).await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "火災事件", slash_command)]
 pub async fn fire_incident(
     ctx: Context<'_>,
     #[description = "縣市名稱或五位數代碼，例如臺北市或63000"] county: Option<String>,
@@ -129,14 +130,14 @@ pub async fn fire_incident(
 ) -> Result<(), Error> {
     send_dataset(ctx, "fire_incident", Endpoint::Latest, county, None, page).await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "海嘯", slash_command)]
 pub async fn tsunami(
     ctx: Context<'_>,
     #[description = "顯示頁碼"] page: Option<u32>,
 ) -> Result<(), Error> {
     send_dataset(ctx, "tsunami", Endpoint::Latest, None, None, page).await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "低溫高溫濃霧", slash_command)]
 pub async fn weather_advisory(
     ctx: Context<'_>,
     #[description = "顯示頁碼"] page: Option<u32>,
@@ -148,7 +149,7 @@ pub fn command() -> poise::Command<Data, Error> {
     command.description = Some("防災資訊查詢".into());
     for subcommand in &mut command.subcommands {
         subcommand.description = Some(
-            match subcommand.name.as_ref() {
+            match subcommand.identifying_name.as_ref() {
                 "typhoon_track" => "查詢颱風路徑（熱帶氣旋）",
                 "typhoon_warning" => "查詢颱風警報",
                 "weather_warning" => "查詢天氣警特報（各縣市）",

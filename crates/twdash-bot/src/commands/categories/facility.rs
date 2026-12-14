@@ -2,13 +2,14 @@ use crate::app::{Context, Data, Error};
 use crate::cards::send_dataset;
 use twdash_core::datasets::Endpoint;
 #[poise::command(
+    rename = "公共設施",
     slash_command,
     subcommands("aed", "public_toilet", "library", "sports_venue", "library_county")
 )]
 pub async fn facility(_ctx: Context<'_>) -> Result<(), Error> {
     Ok(())
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "aed", slash_command)]
 pub async fn aed(
     ctx: Context<'_>,
     #[description = "縣市名稱或五位數代碼，例如臺北市或63000"] county: Option<String>,
@@ -16,7 +17,7 @@ pub async fn aed(
 ) -> Result<(), Error> {
     send_dataset(ctx, "aed", Endpoint::Latest, county, None, page).await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "公廁", slash_command)]
 pub async fn public_toilet(
     ctx: Context<'_>,
     #[description = "縣市名稱或五位數代碼，例如臺北市或63000"] county: Option<String>,
@@ -24,7 +25,7 @@ pub async fn public_toilet(
 ) -> Result<(), Error> {
     send_dataset(ctx, "public_toilet", Endpoint::Latest, county, None, page).await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "圖書館", slash_command)]
 pub async fn library(
     ctx: Context<'_>,
     #[description = "縣市名稱或五位數代碼，例如臺北市或63000"] county: Option<String>,
@@ -32,7 +33,7 @@ pub async fn library(
 ) -> Result<(), Error> {
     send_dataset(ctx, "library", Endpoint::Latest, county, None, page).await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "運動場館", slash_command)]
 pub async fn sports_venue(
     ctx: Context<'_>,
     #[description = "縣市名稱或五位數代碼，例如臺北市或63000"] county: Option<String>,
@@ -40,7 +41,7 @@ pub async fn sports_venue(
 ) -> Result<(), Error> {
     send_dataset(ctx, "sports_venue", Endpoint::Latest, county, None, page).await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "圖書館統計", slash_command)]
 pub async fn library_county(
     ctx: Context<'_>,
     #[description = "縣市名稱或五位數代碼，例如臺北市或63000"] county: Option<String>,
@@ -53,7 +54,7 @@ pub fn command() -> poise::Command<Data, Error> {
     command.description = Some("公共設施資訊查詢".into());
     for subcommand in &mut command.subcommands {
         subcommand.description = Some(
-            match subcommand.name.as_ref() {
+            match subcommand.identifying_name.as_ref() {
                 "aed" => "查詢AED 設置地點",
                 "public_toilet" => "查詢全國公廁",
                 "library" => "查詢公共圖書館",

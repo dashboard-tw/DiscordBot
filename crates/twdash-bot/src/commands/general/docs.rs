@@ -40,12 +40,12 @@ async fn autocomplete_language(_ctx: Context<'_>, partial: &str) -> CreateAutoco
     CreateAutocompleteResponse::new().set_choices(choices)
 }
 
-#[poise::command(slash_command, subcommands("sample"))]
+#[poise::command(rename = "開發文件", slash_command, subcommands("sample"))]
 pub async fn docs(_ctx: Context<'_>) -> Result<(), Error> {
     Ok(())
 }
 
-#[poise::command(slash_command)]
+#[poise::command(rename = "範例程式", slash_command)]
 pub async fn sample(
     ctx: Context<'_>,
     #[description = "程式語言"]
@@ -78,7 +78,7 @@ pub fn command() -> poise::Command<crate::app::Data, Error> {
     command.description = Some("開發文檔".into());
     for subcommand in &mut command.subcommands {
         subcommand.description = Some(
-            match subcommand.name.as_ref() {
+            match subcommand.identifying_name.as_ref() {
                 "sample" => "各語言範例程式",
                 _ => "文檔資訊",
             }

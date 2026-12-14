@@ -5,7 +5,7 @@ use poise::CreateReply;
 use crate::app::{Context, Error};
 
 #[doc = "檢測discord的延遲"]
-#[poise::command(prefix_command, slash_command, aliases("latency"))]
+#[poise::command(rename = "延遲", prefix_command, slash_command, aliases("latency"))]
 pub async fn ping(ctx: Context<'_>) -> Result<(), Error> {
     let start = Instant::now();
     let msg = ctx.say("Caculating...").await?;

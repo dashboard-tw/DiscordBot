@@ -2,6 +2,7 @@ use crate::app::{Context, Data, Error};
 use crate::cards::send_dataset;
 use twdash_core::datasets::Endpoint;
 #[poise::command(
+    rename = "交通",
     slash_command,
     subcommands(
         "freeway_traffic",
@@ -19,7 +20,7 @@ use twdash_core::datasets::Endpoint;
 pub async fn transport(_ctx: Context<'_>) -> Result<(), Error> {
     Ok(())
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "國道路況", slash_command)]
 pub async fn freeway_traffic(
     ctx: Context<'_>,
     #[description = "縣市名稱或五位數代碼，例如臺北市或63000"] county: Option<String>,
@@ -41,14 +42,14 @@ pub async fn freeway_traffic(
     )
     .await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "鐵路通阻", slash_command)]
 pub async fn rail_alert(
     ctx: Context<'_>,
     #[description = "顯示頁碼"] page: Option<u32>,
 ) -> Result<(), Error> {
     send_dataset(ctx, "rail_alert", Endpoint::Latest, None, None, page).await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "臺鐵列車", slash_command)]
 pub async fn train(
     ctx: Context<'_>,
     #[description = "測站或觀測點代碼"] site: Option<String>,
@@ -69,7 +70,7 @@ pub async fn train(
     )
     .await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "公共自行車", slash_command)]
 pub async fn bike(
     ctx: Context<'_>,
     #[description = "縣市名稱或五位數代碼，例如臺北市或63000"] county: Option<String>,
@@ -91,7 +92,7 @@ pub async fn bike(
     )
     .await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "航班動態", slash_command)]
 pub async fn flight(
     ctx: Context<'_>,
     #[description = "縣市名稱或五位數代碼，例如臺北市或63000"] county: Option<String>,
@@ -113,7 +114,7 @@ pub async fn flight(
     )
     .await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "交通事故", slash_command)]
 pub async fn traffic_accident(
     ctx: Context<'_>,
     #[description = "縣市名稱或五位數代碼，例如臺北市或63000"] county: Option<String>,
@@ -129,7 +130,7 @@ pub async fn traffic_accident(
     )
     .await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "停車場", slash_command)]
 pub async fn car_park(
     ctx: Context<'_>,
     #[description = "縣市名稱或五位數代碼，例如臺北市或63000"] county: Option<String>,
@@ -137,7 +138,7 @@ pub async fn car_park(
 ) -> Result<(), Error> {
     send_dataset(ctx, "car_park", Endpoint::Latest, county, None, page).await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "公車站牌", slash_command)]
 pub async fn bus_stop(
     ctx: Context<'_>,
     #[description = "縣市名稱或五位數代碼，例如臺北市或63000"] county: Option<String>,
@@ -145,14 +146,14 @@ pub async fn bus_stop(
 ) -> Result<(), Error> {
     send_dataset(ctx, "bus_stop", Endpoint::Latest, county, None, page).await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "汽機車登記", slash_command)]
 pub async fn vehicle_county(
     ctx: Context<'_>,
     #[description = "顯示頁碼"] page: Option<u32>,
 ) -> Result<(), Error> {
     send_dataset(ctx, "vehicle_county", Endpoint::Latest, None, None, page).await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "交通違規取締", slash_command)]
 pub async fn traffic_enforcement(
     ctx: Context<'_>,
     #[description = "縣市名稱或五位數代碼，例如臺北市或63000"] county: Option<String>,
@@ -173,7 +174,7 @@ pub fn command() -> poise::Command<Data, Error> {
     command.description = Some("交通資訊查詢".into());
     for subcommand in &mut command.subcommands {
         subcommand.description = Some(
-            match subcommand.name.as_ref() {
+            match subcommand.identifying_name.as_ref() {
                 "freeway_traffic" => "查詢高速公路即時路況（路段旅行速率）",
                 "rail_alert" => "查詢臺鐵與高鐵營運通阻",
                 "train" => "查詢臺鐵列車即時位置與誤點",

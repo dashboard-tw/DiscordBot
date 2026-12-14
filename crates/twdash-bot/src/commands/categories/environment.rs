@@ -2,6 +2,7 @@ use crate::app::{Context, Data, Error};
 use crate::cards::send_dataset;
 use twdash_core::datasets::Endpoint;
 #[poise::command(
+    rename = "環境",
     slash_command,
     subcommands(
         "air_quality",
@@ -21,7 +22,7 @@ use twdash_core::datasets::Endpoint;
 pub async fn environment(_ctx: Context<'_>) -> Result<(), Error> {
     Ok(())
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "空氣品質", slash_command)]
 pub async fn air_quality(
     ctx: Context<'_>,
     #[description = "縣市名稱或五位數代碼，例如臺北市或63000"] county: Option<String>,
@@ -43,14 +44,14 @@ pub async fn air_quality(
     )
     .await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "空品預報", slash_command)]
 pub async fn aqi_forecast(
     ctx: Context<'_>,
     #[description = "顯示頁碼"] page: Option<u32>,
 ) -> Result<(), Error> {
     send_dataset(ctx, "aqi_forecast", Endpoint::Latest, None, None, page).await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "水庫水情", slash_command)]
 pub async fn reservoir(
     ctx: Context<'_>,
     #[description = "縣市名稱或五位數代碼，例如臺北市或63000"] county: Option<String>,
@@ -72,7 +73,7 @@ pub async fn reservoir(
     )
     .await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "河川水位", slash_command)]
 pub async fn river_level(
     ctx: Context<'_>,
     #[description = "縣市名稱或五位數代碼，例如臺北市或63000"] county: Option<String>,
@@ -94,7 +95,7 @@ pub async fn river_level(
     )
     .await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "河川水質", slash_command)]
 pub async fn river_quality(
     ctx: Context<'_>,
     #[description = "縣市名稱或五位數代碼，例如臺北市或63000"] county: Option<String>,
@@ -116,7 +117,7 @@ pub async fn river_quality(
     )
     .await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "垃圾回收", slash_command)]
 pub async fn waste(
     ctx: Context<'_>,
     #[description = "縣市名稱或五位數代碼，例如臺北市或63000"] county: Option<String>,
@@ -124,14 +125,14 @@ pub async fn waste(
 ) -> Result<(), Error> {
     send_dataset(ctx, "waste", Endpoint::Latest, county, None, page).await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "枯旱預警", slash_command)]
 pub async fn drought_alert(
     ctx: Context<'_>,
     #[description = "顯示頁碼"] page: Option<u32>,
 ) -> Result<(), Error> {
     send_dataset(ctx, "drought_alert", Endpoint::Latest, None, None, page).await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "資源回收量", slash_command)]
 pub async fn recycling(
     ctx: Context<'_>,
     #[description = "縣市名稱或五位數代碼，例如臺北市或63000"] county: Option<String>,
@@ -139,7 +140,7 @@ pub async fn recycling(
 ) -> Result<(), Error> {
     send_dataset(ctx, "recycling", Endpoint::Latest, county, None, page).await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "空品概況", slash_command)]
 pub async fn aqi_days(
     ctx: Context<'_>,
     #[description = "縣市名稱或五位數代碼，例如臺北市或63000"] county: Option<String>,
@@ -147,7 +148,7 @@ pub async fn aqi_days(
 ) -> Result<(), Error> {
     send_dataset(ctx, "aqi_days", Endpoint::Latest, county, None, page).await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "公害陳情", slash_command)]
 pub async fn pollution_complaint(
     ctx: Context<'_>,
     #[description = "縣市名稱或五位數代碼，例如臺北市或63000"] county: Option<String>,
@@ -163,7 +164,7 @@ pub async fn pollution_complaint(
     )
     .await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "地下水位", slash_command)]
 pub async fn groundwater_level(
     ctx: Context<'_>,
     #[description = "縣市名稱或五位數代碼，例如臺北市或63000"] county: Option<String>,
@@ -179,7 +180,7 @@ pub async fn groundwater_level(
     )
     .await
 }
-#[poise::command(slash_command)]
+#[poise::command(rename = "地層下陷", slash_command)]
 pub async fn land_subsidence(
     ctx: Context<'_>,
     #[description = "縣市名稱或五位數代碼，例如臺北市或63000"] county: Option<String>,
@@ -192,7 +193,7 @@ pub fn command() -> poise::Command<Data, Error> {
     command.description = Some("環境資訊查詢".into());
     for subcommand in &mut command.subcommands {
         subcommand.description = Some(
-            match subcommand.name.as_ref() {
+            match subcommand.identifying_name.as_ref() {
                 "air_quality" => "查詢空氣品質指標（每小時）",
                 "aqi_forecast" => "查詢空氣品質預報（每天三次）",
                 "reservoir" => "查詢水庫水情（每小時）",

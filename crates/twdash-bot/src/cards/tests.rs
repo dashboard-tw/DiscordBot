@@ -338,7 +338,7 @@ fn single_page_commands_have_no_page_parameter() {
         let command = commands
             .iter()
             .flat_map(|group| &group.subcommands)
-            .find(|command| command.name == name)
+            .find(|command| command.identifying_name == name)
             .unwrap();
         assert!(
             !command.parameters.iter().any(|p| p.name == "page"),

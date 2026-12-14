@@ -7,7 +7,7 @@ use crate::app::{Context, Error};
 use crate::{app::links::GITHUB_URL, config::BASE_URL};
 
 #[doc = "查看機器人的基本資訊"]
-#[poise::command(slash_command)]
+#[poise::command(rename = "關於", slash_command)]
 pub async fn info(ctx: Context<'_>) -> Result<(), Error> {
     let dash_url = BASE_URL
         .strip_suffix("api/v1")

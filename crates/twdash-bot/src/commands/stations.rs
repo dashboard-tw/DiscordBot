@@ -31,7 +31,7 @@ impl StationDataset {
 }
 
 #[doc = "查詢氣候、健康氣象、海況、潮汐與鄉鎮預報的測站清單"]
-#[poise::command(slash_command)]
+#[poise::command(rename = "測站清單", slash_command)]
 pub async fn stations(
     ctx: Context<'_>,
     #[description = "測站資料類型"] dataset: StationDataset,

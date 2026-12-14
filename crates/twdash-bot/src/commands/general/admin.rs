@@ -7,7 +7,7 @@ use twdash_core::auth::TokenAnswer;
 use twdash_core::auth::token;
 
 #[doc = "強制刷新憑證"]
-#[poise::command(prefix_command, slash_command)]
+#[poise::command(rename = "重新整理", prefix_command, slash_command)]
 pub async fn refresh(ctx: Context<'_>) -> Result<(), Error> {
     let config = Config::get();
     if !config.is_admin(&ctx.author().id.to_string()) {
